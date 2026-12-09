@@ -1,37 +1,32 @@
 ---
-title: "About"
-description: "A bit about me and this blog."
+title: "关于我"
+description: "York 的个人简介、学术方向与研究兴趣。"
 ---
+你好，我是 **York**，目前在西安交通大学社会学系（实证社会科学研究所）攻读学术型硕士学位。
 
-AstroPaper is a minimal, accessible and SEO-friendly blog theme built with [Astro](https://astro.build/) and [Tailwind CSS](https://tailwindcss.com/).
+## 学术与研究兴趣
 
-![Astro Paper](@/assets/images/astropaper-og.jpg)
+我的研究关注理论导向的实证社会学议题，目前兴趣集中在以下四个交叉方向：
 
-AstroPaper provides a solid foundation for blogs, or even portfolios\_ with full markdown support, built-in dark mode, and a clean layout that works out-of-the-box.
+- **计算社会学**：结合自动化数据采集与计算方法，分析大规模社会行为与结构特征。
+- **社会网络分析**：关注合作网络、关系结构以及网络演化的动态机制。
+- **地理社会学（空间视角）**：考察知识生产与社会现象在空间维度上的分布、集聚与扩散。
+- **文本分析**：运用自然语言处理与无监督聚类等方法，从大规模文本中提取主题与话语结构。
 
-The blog posts in this theme also serve as guides, docs or example articles\_ making AstroPaper a flexible starting point for your next content-driven site.
+## 近期关注的话题
 
-## Features
+- 中国社会学发展史与自主知识体系建设（文献计量、网络分析与文本分析结合）
+- 学术合作网络的空间极化与结构演变
+- 数字痕迹与线上地域身份建构（如 IP 属地公开背景下的地域表达）
+- 量化研究与技术工具实践（Python 数据处理、因果推断、机器学习与可复现工作流）
 
-AstroPaper comes with a set of useful features that make content publishing easy and effective:
+## 关于本站
 
-- SEO-friendly
-- Fast performance
-- Light & dark mode
-- Highly customizable
-- Organizable blog posts
-- Responsive & accessible
-- Static search with [PageFind](https://pagefind.app/)
-- Automatic social image generation
+这个博客主要用于整理学习笔记、方法实践记录、技术工具折腾心得，以及一些零散的阅读与思考。
 
-and so much more.
+## 联系与交流
 
-## Show your support
+欢迎就社会学研究、计算方法或技术话题交流：
 
-If you like [AstroPaper](https://github.com/satnaing/astro-paper), consider giving it a star ⭐️.
-
-Found a bug 🐛 or have an improvement ✨ in mind? Feel free to open an [issue](https://github.com/satnaing/astro-paper/issues), submit a [pull request](https://github.com/satnaing/astro-paper/pulls) or start a [discussion](https://github.com/satnaing/astro-paper/discussions).
-
-If you find this theme helpful, you can also [sponsor me on GitHub](https://github.com/sponsors/satnaing) or [buy me a coffee](https://buymeacoffee.com/satnaing) to show your support — every penny counts.
-
-Kyay zuu! 🙏🏼
+- **GitHub**：[YYYorkkk](https://github.com/YYYorkkk)
+- **Email**：[york917@foxmail.com](mailto:york917@foxmail.com)
