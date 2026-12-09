@@ -5,7 +5,11 @@ import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
-import { VISITED_CITIES } from "@/data/footprints";
+import {
+  VISITED_CITIES,
+  PAST_TRIPS,
+  FUTURE_PLANS,
+} from "@/data/footprints";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
@@ -161,6 +165,54 @@ const totalWithPosts = cities.filter(c => c.postCount > 0).length;
       >
         已踏足此城，等待落笔记录……
       </p>
+    </section>
+
+    <!-- 过往行迹与未来旅行计划 -->
+    <section class="border-border mt-10 grid grid-cols-1 gap-6 border-t border-dashed pt-8 sm:grid-cols-2">
+      <div class="border-border/70 border border-dashed p-4">
+        <h3 class="border-accent mb-4 border-l-4 pl-3 text-base font-semibold">
+          曾经的旅行轨迹
+        </h3>
+        <ul class="space-y-3 text-sm">
+          {
+            PAST_TRIPS.map(item => (
+              <li class="border-border/60 border-b border-dashed pb-2.5 last:border-b-0 last:pb-0">
+                <div class="font-medium">{item.route}</div>
+                {item.note && (
+                  <div class="text-muted-foreground mt-0.5 text-xs">
+                    {item.note}
+                  </div>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="border-border/70 border border-dashed p-4">
+        <h3 class="border-accent mb-4 border-l-4 pl-3 text-base font-semibold">
+          未来的旅行计划
+        </h3>
+        <ul class="space-y-3 text-sm">
+          {
+            FUTURE_PLANS.map(item => (
+              <li class="border-border/60 border-b border-dashed pb-2.5 last:border-b-0 last:pb-0">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="font-medium">{item.route}</span>
+                  <span class="border-border/80 text-muted-foreground shrink-0 border px-1.5 py-0.5 text-[10px]">
+                    {item.period}
+                  </span>
+                </div>
+                {item.note && (
+                  <div class="text-muted-foreground mt-0.5 text-xs">
+                    {item.note}
+                  </div>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </section>
   </Main>
   <Footer />

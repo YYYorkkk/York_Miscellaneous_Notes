@@ -28,8 +28,8 @@ function getThemeColors() {
     areaColor: isDark ? "#262e42" : "#f4f4f5",
     borderColor: isDark ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.18)",
     hoverArea: isDark ? "#343f60" : "#e4e4e7",
-    visitedArea: isDark ? "#3a4563" : "#d8e6f3",
-    accent: isDark ? "#ff6b01" : "#006cac",
+    visitedArea: isDark ? "#2563eb" : "#93c5fd",
+    accent: isDark ? "#3b82f6" : "#006cac",
     text: isDark ? "#eaedf3" : "#282728",
     tooltipBg: isDark ? "#1a2030" : "#ffffff",
     tooltipBorder: isDark ? "#343f60" : "#e2e8f0",
@@ -94,6 +94,9 @@ export async function initFootprintMap() {
         note: c.note ?? "",
         postCount: c.postCount,
         itemStyle: { color: c.postCount > 0 ? colors.accent : "#64748b" },
+        label: {
+          show: c.postCount > 0,
+        },
       }));
 
       chart.setOption({
@@ -108,7 +111,7 @@ export async function initFootprintMap() {
             seriesType?: string;
             data?: { postCount?: number; note?: string };
           }) => {
-            if (params.seriesType === "effectScatter") {
+            if (params.seriesType === "scatter") {
               const count = params.data?.postCount ?? 0;
               const note = params.data?.note ? `<br/>${params.data.note}` : "";
               return `<strong>${params.name}</strong>${note}<br/>记录文章：${count} 篇`;
@@ -140,17 +143,20 @@ export async function initFootprintMap() {
         series: [
           {
             name: "足迹城市",
-            type: "effectScatter",
+            type: "scatter",
             coordinateSystem: "geo",
             data: scatterData,
-            symbolSize: (val: number[]) => (val[2] > 0 ? 12 : 8),
-            rippleEffect: { brushType: "stroke", scale: 3 },
+            symbolSize: (val: number[]) => (val[2] > 0 ? 7 : 4),
             label: {
-              show: true,
               formatter: "{b}",
               position: "right",
               color: colors.text,
               fontSize: 11,
+            },
+            emphasis: {
+              label: {
+                show: true,
+              },
             },
           },
         ],
@@ -200,7 +206,7 @@ export async function initFootprintMap() {
     };
 
     chart.on("click", (params: { name: string; seriesType?: string }) => {
-      if (params.seriesType === "effectScatter") {
+      if (params.seriesType === "scatter") {
         filterByCity(params.name);
         return;
       }
