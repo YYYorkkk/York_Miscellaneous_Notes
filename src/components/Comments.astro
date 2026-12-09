@@ -1,0 +1,102 @@
+---
+/**
+ * 基于 GitHub Discussions 的 Giscus 评论 / 留言板组件
+ * 启用步骤：
+ * 1. 打开你的 GitHub 仓库 Settings -> Features -> 勾选 Discussions
+ * 2. 安装 Giscus App (https://github.com/apps/giscus) 并授权给 York_Miscellaneous_Notes
+ * 3. 在 https://giscus.app/zh-CN 输入 YYYorkkk/York_Miscellaneous_Notes 获取 repoId 和 categoryId，填入下方即可生效
+ */
+const GISCUS_CONFIG = {
+  repo: "YYYorkkk/York_Miscellaneous_Notes",
+  repoId: "", // 例如 "R_kgDOxxxxxx"
+  category: "Announcements",
+  categoryId: "", // 例如 "DIC_kwDOxxxxxx"
+};
+
+const isConfigured = Boolean(GISCUS_CONFIG.repoId && GISCUS_CONFIG.categoryId);
+---
+
+<section id="comments" class="border-border mt-10 border-t border-dashed pt-8">
+  <h2 class="border-accent mb-4 border-l-4 pl-3 text-lg font-semibold">
+    留言与交流
+  </h2>
+
+  {
+    isConfigured ? (
+      <div
+        id="giscus-container"
+        data-repo={GISCUS_CONFIG.repo}
+        data-repo-id={GISCUS_CONFIG.repoId}
+        data-category={GISCUS_CONFIG.category}
+        data-category-id={GISCUS_CONFIG.categoryId}
+      />
+    ) : (
+      <div class="border-border/70 text-muted-foreground border border-dashed p-4 text-xs leading-relaxed">
+        留言板已就绪（基于 GitHub Discussions）。请在 GitHub 仓库开启 Discussions 并前往{" "}
+        <a
+          href="https://giscus.app/zh-CN"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-accent underline decoration-dashed underline-offset-4"
+        >
+          giscus.app
+        </a>{" "}
+        获取 <code>repoId</code> 与 <code>categoryId</code> 填入{" "}
+        <code>src/components/Comments.astro</code> 即可启用。
+      </div>
+    )
+  }
+</section>
+
+<script>
+  function loadGiscus() {
+    const container = document.getElementById("giscus-container");
+    if (!container) return;
+
+    container.innerHTML = "";
+    const isDark =
+      document.documentElement.getAttribute("data-theme") === "dark";
+
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-repo", container.dataset.repo ?? "");
+    script.setAttribute("data-repo-id", container.dataset.repoId ?? "");
+    script.setAttribute("data-category", container.dataset.category ?? "");
+    script.setAttribute(
+      "data-category-id",
+      container.dataset.categoryId ?? ""
+    );
+    script.setAttribute("data-mapping", "pathname");
+    script.setAttribute("data-strict", "0");
+    script.setAttribute("data-reactions-enabled", "1");
+    script.setAttribute("data-emit-metadata", "0");
+    script.setAttribute("data-input-position", "top");
+    script.setAttribute("data-theme", isDark ? "dark" : "light");
+    script.setAttribute("data-lang", "zh-CN");
+    container.appendChild(script);
+  }
+
+  function syncGiscusTheme() {
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      "iframe.giscus-frame"
+    );
+    if (!iframe) return;
+    const isDark =
+      document.documentElement.getAttribute("data-theme") === "dark";
+    iframe.contentWindow?.postMessage(
+      { giscus: { setConfig: { theme: isDark ? "dark" : "light" } } },
+      "https://giscus.app"
+    );
+  }
+
+  loadGiscus();
+  document.addEventListener("astro:page-load", loadGiscus);
+
+  const themeObserver = new MutationObserver(() => syncGiscusTheme());
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+</script>

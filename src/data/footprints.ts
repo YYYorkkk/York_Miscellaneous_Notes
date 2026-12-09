@@ -4,8 +4,8 @@ export type FootprintCity = {
   /** 在 china-cities.json 中匹配的地级市名或 adcode 前缀（直辖市如上海用 adcode 前缀 "31"） */
   matchNames?: string[];
   adcodePrefix?: string;
-  /** 城市中心经纬度 [经度, 纬度] */
-  coords: [number, number];
+  /** 城市中心经纬度 [经度, 纬度]（可省略，会自动从地图边界数据读取） */
+  coords?: [number, number];
   /** 一句话足迹备注 */
   note?: string;
 };
@@ -41,6 +41,7 @@ export const VISITED_CITIES: FootprintCity[] = [
   { name: "湖州", matchNames: ["湖州市"], coords: [120.1024, 30.8672], note: "太湖南岸" },
 
   // 辽宁 & 山东
+  { name: "沈阳", matchNames: ["沈阳市"], coords: [123.4291, 41.7968], note: "盛京故地" },
   { name: "丹东", matchNames: ["丹东市"], coords: [124.3830, 40.1243], note: "鸭绿江畔" },
   { name: "大连", matchNames: ["大连市"], coords: [121.6186, 38.9146], note: "滨海之城" },
   { name: "济南", matchNames: ["济南市"], coords: [117.0009, 36.6758], note: "泉城" },
@@ -54,6 +55,12 @@ export const VISITED_CITIES: FootprintCity[] = [
   { name: "揭阳", matchNames: ["揭阳市"], coords: [116.3557, 23.5438] },
   { name: "香港", adcodePrefix: "81", coords: [114.1694, 22.3193], note: "维港" },
   { name: "澳门", adcodePrefix: "82", coords: [113.5439, 22.1987], note: "濠江" },
+
+  // 海南
+  { name: "海口", matchNames: ["海口市"], coords: [110.3312, 20.0320], note: "椰城" },
+  { name: "澄迈", matchNames: ["澄迈县"], coords: [110.0071, 19.7371], note: "长寿之乡" },
+  { name: "儋州", matchNames: ["儋州市"], coords: [109.5768, 19.5175], note: "东坡书院" },
+  { name: "三亚", matchNames: ["三亚市"], coords: [109.5083, 18.2479], note: "天涯海角" },
 
   // 华中
   { name: "南昌", matchNames: ["南昌市"], coords: [115.8922, 28.6765], note: "英雄城" },

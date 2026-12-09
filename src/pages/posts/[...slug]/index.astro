@@ -16,6 +16,7 @@ import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
 import PostEnd from "@/custom/PostEnd.astro";
+import Comments from "@/components/Comments.astro";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -174,6 +175,8 @@ const ogImage = ogImageUrl
     <div data-pagefind-ignore>
       <PostEnd {post} />
     </div>
+
+    <Comments />
 
     <hr class="my-8 border-dashed" />
 

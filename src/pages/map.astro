@@ -46,7 +46,6 @@ for (const [city, list] of postsByCity.entries()) {
     cityMap.set(city, {
       name: city,
       matchNames: [`${city}市`, city],
-      coords: [108.9402, 34.3416],
       note: "写作记录地",
       postCount: list.length,
     });
@@ -63,7 +62,7 @@ const totalWithPosts = cities.filter(c => c.postCount > 0).length;
   <Breadcrumb />
   <Main
     pageTitle="足迹"
-    pageDesc="在中国地级市尺度上记录行迹与落笔之处。支持滚轮缩放、拖拽，点击城市查看相关文章。"
+    pageDesc="在中国地级市尺度上记录行迹与落笔之处。"
   >
     <div
       class="border-border/70 mb-5 flex flex-wrap items-center justify-between gap-3 border border-dashed p-3 text-xs"

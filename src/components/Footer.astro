@@ -25,6 +25,24 @@ const currentYear = new Date().getFullYear();
       <span>{t.footer.copyright} &#169; {currentYear}</span>
       <span class="hidden sm:inline">&nbsp;|&nbsp;</span>
       <span>{t.footer.allRightsReserved}</span>
+      <span class="hidden sm:inline">&nbsp;|&nbsp;</span>
+      <span class="text-muted-foreground text-xs">
+        访问 <span id="vercount_value_site_pv">-</span> · 访客 <span id="vercount_value_site_uv">-</span>
+      </span>
     </div>
   </div>
 </footer>
+
+<script>
+  function refreshVercount() {
+    const old = document.getElementById("vercount-script");
+    if (old) old.remove();
+    const s = document.createElement("script");
+    s.id = "vercount-script";
+    s.defer = true;
+    s.src = "https://events.vercount.one/js";
+    document.body.appendChild(s);
+  }
+  refreshVercount();
+  document.addEventListener("astro:page-load", refreshVercount);
+</script>

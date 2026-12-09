@@ -4,7 +4,7 @@ export type CityInfo = {
   name: string;
   matchNames?: string[];
   adcodePrefix?: string;
-  coords: [number, number];
+  coords?: [number, number];
   note?: string;
   postCount: number;
 };
@@ -51,7 +51,11 @@ export async function initFootprintMap() {
   try {
     const geoJson = (await loadChinaGeo()) as {
       features: Array<{
-        properties: { name: string; adcode?: number | string };
+        properties: {
+          name: string;
+          adcode?: number | string;
+          center?: [number, number];
+        };
       }>;
     };
     if (loadingEl) loadingEl.style.display = "none";
@@ -70,6 +74,9 @@ export async function initFootprintMap() {
           (city.adcodePrefix && adcode.startsWith(city.adcodePrefix))
         ) {
           regionToCity.set(fName, city);
+          if (!city.coords && f.properties.center) {
+            city.coords = f.properties.center;
+          }
         }
       }
     }
@@ -88,16 +95,18 @@ export async function initFootprintMap() {
         })
       );
 
-      const scatterData = cities.map(c => ({
-        name: c.name,
-        value: [...c.coords, c.postCount],
-        note: c.note ?? "",
-        postCount: c.postCount,
-        itemStyle: { color: c.postCount > 0 ? colors.accent : "#64748b" },
-        label: {
-          show: c.postCount > 0,
-        },
-      }));
+      const scatterData = cities
+        .filter(c => Array.isArray(c.coords))
+        .map(c => ({
+          name: c.name,
+          value: [...(c.coords as [number, number]), c.postCount],
+          note: c.note ?? "",
+          postCount: c.postCount,
+          itemStyle: { color: c.postCount > 0 ? colors.accent : "#64748b" },
+          label: {
+            show: c.postCount > 0,
+          },
+        }));
 
       chart.setOption({
         backgroundColor: "transparent",
