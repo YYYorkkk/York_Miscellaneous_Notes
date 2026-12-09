@@ -6,6 +6,7 @@ description: "用一两句话概括这篇文章的核心内容（用于首页摘
 tags:
   - 计算社会学
   - 方法笔记
+# location: "西安"    # 写作/记录所在城市（将在足迹地图上点亮）
 # featured: false   # 设为 true 可置顶到首页精选区
 # draft: true       # 设为 true 时仅本地预览可见，正式构建不会发布
 # hideToc: false    # 设为 true 可隐藏文章目录

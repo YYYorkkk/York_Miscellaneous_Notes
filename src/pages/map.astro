@@ -1,0 +1,177 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import { VISITED_CITIES } from "@/data/footprints";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import config from "@/config";
+
+const posts = getSortedPosts(
+  await getCollection("posts", ({ data }) => !data.draft)
+);
+
+const normalizeCity = (name: string) => name.trim().replace(/市$/, "");
+
+const postsByCity = new Map<string, typeof posts>();
+for (const post of posts) {
+  if (post.data.location) {
+    const city = normalizeCity(post.data.location);
+    const list = postsByCity.get(city) ?? [];
+    list.push(post);
+    postsByCity.set(city, list);
+  }
+}
+
+const cityMap = new Map(
+  VISITED_CITIES.map(c => [
+    normalizeCity(c.name),
+    {
+      ...c,
+      name: normalizeCity(c.name),
+      postCount: postsByCity.get(normalizeCity(c.name))?.length ?? 0,
+    },
+  ])
+);
+
+for (const [city, list] of postsByCity.entries()) {
+  if (!cityMap.has(city)) {
+    cityMap.set(city, {
+      name: city,
+      matchNames: [`${city}市`, city],
+      coords: [108.9402, 34.3416],
+      note: "写作记录地",
+      postCount: list.length,
+    });
+  }
+}
+
+const cities = Array.from(cityMap.values());
+const totalVisited = cities.length;
+const totalWithPosts = cities.filter(c => c.postCount > 0).length;
+---
+
+<Layout title={`足迹 | ${config.site.title}`}>
+  <Header />
+  <Breadcrumb />
+  <Main
+    pageTitle="足迹"
+    pageDesc="在中国地级市尺度上记录行迹与落笔之处。支持滚轮缩放、拖拽，点击城市查看相关文章。"
+  >
+    <div
+      class="border-border/70 mb-5 flex flex-wrap items-center justify-between gap-3 border border-dashed p-3 text-xs"
+    >
+      <div class="flex items-center gap-4">
+        <span>
+          已踏足 <strong class="text-accent text-sm">{totalVisited}</strong>{" "}
+          座城市
+        </span>
+        <span class="text-muted-foreground">|</span>
+        <span>
+          已有落笔 <strong class="text-accent text-sm">{totalWithPosts}</strong>{" "}
+          座
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5" id="city-filter-bar">
+        <button
+          type="button"
+          data-city="ALL"
+          class="city-btn border-accent text-accent border px-2 py-0.5 transition-colors"
+        >
+          全部
+        </button>
+        {
+          cities.map(city => (
+            <button
+              type="button"
+              data-city={city.name}
+              class="city-btn border-border/80 hover:border-accent hover:text-accent border px-2 py-0.5 transition-colors"
+            >
+              {city.name}
+              {city.postCount > 0 ? ` (${city.postCount})` : ""}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div
+      class="border-border/80 relative mb-8 border bg-background/40"
+      style="height: 460px;"
+    >
+      <div
+        id="map-loading"
+        class="text-muted-foreground absolute inset-0 flex items-center justify-center text-xs"
+      >
+        正在加载中国地级市矢量地图…
+      </div>
+      <div id="china-footprint-map" class="h-full w-full"></div>
+      <div
+        class="text-muted-foreground pointer-events-none absolute right-3 bottom-2 text-[11px]"
+      >
+        数据尺度：地级市 · 支持滚轮缩放与拖拽
+      </div>
+    </div>
+
+    <section id="city-posts-panel" class="border-border border-t border-dashed pt-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h2
+          id="selected-city-title"
+          class="border-accent border-l-4 pl-3 text-lg font-semibold"
+        >
+          全部足迹记录
+        </h2>
+        <span id="selected-city-note" class="text-muted-foreground text-xs">
+          共 {posts.filter(p => p.data.location).length} 篇带有地点标记的文章
+        </span>
+      </div>
+
+      <ul id="footprint-post-list" class="space-y-3">
+        {
+          posts
+            .filter(p => p.data.location)
+            .map(post => (
+              <li
+                data-location={normalizeCity(post.data.location!)}
+                class="footprint-post-item border-border/70 border-l-border hover:border-l-accent border-b border-l-2 border-dashed py-3 pl-4 transition-colors"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <a
+                    href={getPostUrl(post.id, post.filePath, Astro.currentLocale)}
+                    class="text-accent font-medium decoration-dashed underline-offset-4 hover:underline"
+                  >
+                    {post.data.title}
+                  </a>
+                  <span class="border-border/80 border px-1.5 py-0.5 text-xs">
+                    {normalizeCity(post.data.location!)}
+                  </span>
+                </div>
+                <p class="mt-1 text-sm opacity-85">{post.data.description}</p>
+              </li>
+            ))
+        }
+      </ul>
+
+      <p
+        id="empty-city-msg"
+        class="border-border/60 text-muted-foreground hidden border border-dashed p-6 text-center text-sm"
+      >
+        已踏足此城，等待落笔记录……
+      </p>
+    </section>
+  </Main>
+  <Footer />
+</Layout>
+
+<script define:vars={{ cities }} is:inline>
+  window.__FOOTPRINT_CITIES__ = cities;
+</script>
+
+<script>
+  import { initFootprintMap } from "@/scripts/footprintMap";
+  initFootprintMap();
+  document.addEventListener("astro:page-load", initFootprintMap);
+</script>

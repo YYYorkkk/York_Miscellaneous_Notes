@@ -9,6 +9,7 @@ import Footer from "@/components/Footer.astro";
 import Socials from "@/components/Socials.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
+import WritingStats from "@/components/WritingStats.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -31,11 +32,24 @@ const homePath = getRelativeLocaleUrl(locale, "");
     id="main-content"
     data-layout="index"
     data-home-path={homePath}
-    class="app-layout my-1"
+    class="app-layout"
   >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        Mingalaba
+    <WritingStats {posts} />
+
+    <section id="hero" class="border-border border-b border-dashed pt-4 pb-6">
+      <div class="mb-3 flex flex-wrap items-center gap-2 text-xs tracking-wider uppercase">
+        <span class="border-border bg-muted/40 border px-2 py-0.5">
+          Sociology
+        </span>
+        <span class="border-border bg-muted/40 border px-2 py-0.5">
+          Computation
+        </span>
+        <span class="border-border bg-muted/40 border px-2 py-0.5">
+          Field Notes
+        </span>
+      </div>
+      <h1 class="my-3 inline-block text-3xl font-bold tracking-tight sm:my-5 sm:text-4xl">
+        你好，我是 York
       </h1>{" "}
       <a
         target="_blank"
@@ -47,31 +61,28 @@ const homePath = getRelativeLocaleUrl(locale, "");
         <IconRss
           width={20}
           height={20}
-          class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
+          class="stroke-accent scale-110 stroke-3 rtl:-rotate-90"
         />
         <span class="sr-only">RSS Feed</span>
       </a>
 
-      <p>
-        AstroPaper is a minimal, responsive, accessible and SEO-friendly Astro
-        blog theme. This theme follows best practices and provides accessibility
-        out of the box. Light and dark mode are supported by default. Moreover,
-        additional color schemes can also be configured.
+      <p class="border-accent/60 border-l-2 pl-4 leading-relaxed">
+        目前在西安交通大学社会学系攻读硕士学位。这里用于记录研究笔记、计算方法实践、技术工具折腾心得，以及一些零散的阅读与思考。
       </p>
-      <p class="mt-2">
-        Read the blog posts or check{" "}
+      <p class="mt-3 text-sm opacity-90">
+        研究兴趣聚焦于<strong>计算社会学</strong>、<strong>社会网络分析</strong>、<strong>地理社会学</strong>与<strong>文本分析</strong>。欢迎查看{" "}
         <LinkButton
           class="hover:text-accent underline decoration-dashed underline-offset-4"
-          href="https://github.com/satnaing/astro-paper#readme"
+          href={getRelativeLocaleUrl(locale, "about")}
         >
-          README
+          关于我
         </LinkButton>{" "}
-        for more info.
+        了解更多。
       </p>
       {
         socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
+          <div class="border-border/60 mt-5 flex border-t border-dashed pt-4 max-sm:flex-col sm:items-center">
+            <div class="me-2 mb-1 text-sm whitespace-nowrap opacity-80 sm:mb-0">
               {t.home.socialLinks}:
             </div>
             <Socials />
@@ -85,14 +96,14 @@ const homePath = getRelativeLocaleUrl(locale, "");
         <section
           id="featured"
           class:list={[
-            "pt-12 pb-6",
-            { "border-border border-b": recentPosts.length > 0 },
+            "pt-10 pb-6",
+            { "border-border border-b border-dashed": recentPosts.length > 0 },
           ]}
         >
-          <h2 class="text-2xl font-semibold tracking-wide">
+          <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
             {t.home.featured}
           </h2>
-          <ul>
+          <ul class="mt-4">
             {featuredPosts.map(data => (
               <Card variant="h3" {...data} />
             ))}
@@ -103,11 +114,11 @@ const homePath = getRelativeLocaleUrl(locale, "");
 
     {
       recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
+        <section id="recent-posts" class="pt-10 pb-6">
+          <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
             {t.home.recentPosts}
           </h2>
-          <ul>
+          <ul class="mt-4">
             {recentPosts.slice(0, postsConfig.perIndex).map(data => (
               <Card variant="h3" {...data} />
             ))}
@@ -116,8 +127,11 @@ const homePath = getRelativeLocaleUrl(locale, "");
       )
     }
 
-    <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
+    <div class="border-border border-t border-dashed py-6 text-center">
+      <LinkButton
+        href={getRelativeLocaleUrl(locale, "posts")}
+        class="border-border hover:border-accent hover:text-accent inline-flex items-center gap-1 border px-4 py-1.5 text-sm transition-colors"
+      >
         {t.home.allPosts}
         <IconArrowRight class="inline-block rtl:-rotate-180" />
       </LinkButton>
