@@ -16,16 +16,22 @@ const catCfg = category ? getCategoryConfig(category) : null;
 ---
 
 <li
-  class="group border-border/70 border-l-border hover:border-l-accent hover:bg-muted/25 border-b border-l-2 border-dashed py-5 pl-4 transition-all duration-200 last:border-b-0"
+  class:list={[
+    "group border-border/70 hover:bg-muted/25 border-b border-l-2 border-dashed py-5 pl-4 transition-all duration-200 last:border-b-0",
+    { "border-l-border hover:border-l-accent": !catCfg },
+  ]}
+  style={catCfg ? `border-left-color: ${catCfg.color};` : undefined}
 >
   <div class="flex flex-wrap items-baseline justify-between gap-2">
     <a
       href={getPostUrl(id, filePath, Astro.currentLocale)}
       class:list={[
-        "text-accent inline-block text-lg font-medium transition-transform duration-200 group-hover:translate-x-0.5",
+        "inline-block text-lg font-medium transition-transform duration-200 group-hover:translate-x-0.5",
         "decoration-dashed underline-offset-4 hover:underline",
         "focus-visible:no-underline focus-visible:underline-offset-0",
+        { "text-accent": !catCfg },
       ]}
+      style={catCfg ? `color: ${catCfg.color};` : undefined}
     >
       <Heading transition:name={toTransitionName(id)}>
         {title}

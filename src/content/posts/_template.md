@@ -3,7 +3,7 @@ title: "文章标题"
 pubDatetime: 2026-12-09T20:00:00+08:00
 # modDatetime: 2026-12-10T10:00:00+08:00
 description: "用一两句话概括这篇随笔的内容。"
-category: "杂记"
+category: "日常"
 location: "西安"
 tags:
   - 日常

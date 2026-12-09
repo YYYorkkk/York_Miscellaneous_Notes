@@ -1,0 +1,119 @@
+---
+// 仅在宽屏 (xl: >=1280px) 左右方格纸留白处展示的极简线条简笔画，自动适配浅色/深色模式
+---
+
+<div
+  aria-hidden="true"
+  class="text-foreground/18 pointer-events-none fixed inset-0 z-0 hidden overflow-hidden select-none xl:block"
+>
+  <!-- 左上：相机简笔画 -->
+  <div class="absolute top-28 left-8 flex flex-col items-center gap-1.5 -rotate-6">
+    <svg
+      width="108"
+      height="82"
+      viewBox="0 0 108 82"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.35"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <!-- 机身 -->
+      <rect x="8" y="22" width="92" height="52" rx="6" />
+      <!-- 军舰部/取景器 -->
+      <path d="M32 22 L38 11 H66 L72 22" />
+      <rect x="44" y="14" width="16" height="5" rx="1" />
+      <!-- 快门与拨盘 -->
+      <rect x="18" y="17" width="9" height="5" rx="1" />
+      <rect x="80" y="18" width="12" height="4" rx="1" />
+      <!-- 镜头 -->
+      <circle cx="56" cy="48" r="18" />
+      <circle cx="56" cy="48" r="12" stroke-dasharray="3 3" />
+      <circle cx="56" cy="48" r="5" />
+      <!-- 指示灯 -->
+      <circle cx="22" cy="34" r="2.5" />
+    </svg>
+    <span class="font-mono text-[10px] tracking-widest uppercase">
+      A7CM2 · 28-200
+    </span>
+  </div>
+
+  <!-- 左下：指南针 / 经纬坐标 -->
+  <div class="absolute bottom-20 left-10 flex flex-col items-center gap-1.5 rotate-3">
+    <svg
+      width="92"
+      height="92"
+      viewBox="0 0 92 92"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.25"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="46" cy="46" r="34" stroke-dasharray="4 4" />
+      <circle cx="46" cy="46" r="22" />
+      <line x1="46" y1="6" x2="46" y2="86" />
+      <line x1="6" y1="46" x2="86" y2="46" />
+      <!-- 指针 -->
+      <polygon points="46,20 51,46 46,41 41,46" fill="currentColor" fill-opacity="0.25" />
+      <polygon points="46,72 51,46 46,51 41,46" />
+    </svg>
+    <span class="font-mono text-[10px] tracking-widest">
+      34°16′N 108°56′E
+    </span>
+  </div>
+
+  <!-- 右上：钢笔笔尖与虚线轨迹 -->
+  <div class="absolute top-32 right-10 flex flex-col items-center gap-2 rotate-6">
+    <svg
+      width="96"
+      height="104"
+      viewBox="0 0 96 104"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.35"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <!-- 笔身与笔尖 -->
+      <path d="M58 12 L80 34 L46 68 L24 46 Z" />
+      <path d="M24 46 L14 78 L46 68" />
+      <line x1="14" y1="78" x2="31" y2="61" />
+      <circle cx="33" cy="59" r="2.2" />
+      <path d="M64 18 L74 8 L88 22 L78 32" />
+      <!-- 墨水虚线轨迹 -->
+      <path d="M14 82 Q 36 96, 62 86 T 88 92" stroke-dasharray="3 4" />
+    </svg>
+    <span class="font-mono text-[10px] tracking-widest uppercase">
+      Field &amp; Daily
+    </span>
+  </div>
+
+  <!-- 右下：咖啡杯与热气 -->
+  <div class="absolute right-10 bottom-24 flex flex-col items-center gap-1.5 -rotate-3">
+    <svg
+      width="88"
+      height="88"
+      viewBox="0 0 88 88"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <!-- 热气 -->
+      <path d="M32 26 Q28 19 33 13" />
+      <path d="M44 24 Q40 16 45 10" />
+      <path d="M56 26 Q52 19 57 13" />
+      <!-- 杯体 -->
+      <path d="M20 34 H64 V54 C64 64 56 70 42 70 C28 70 20 64 20 54 Z" />
+      <!-- 把手 -->
+      <path d="M64 38 H70 C75 38 77 42 77 46 C77 50 75 54 70 54 H64" />
+      <!-- 托盘 -->
+      <line x1="14" y1="75" x2="72" y2="75" />
+    </svg>
+    <span class="font-mono text-[10px] tracking-widest uppercase">
+      Slow Notes
+    </span>
+  </div>
+</div>

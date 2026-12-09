@@ -8,7 +8,7 @@ export type CategoryConfig = {
  * 文章分类与专属淡雅配色（可在文章 Frontmatter 的 category 字段中填写）
  */
 export const CATEGORIES: CategoryConfig[] = [
-  { name: "杂记", color: "#c28d53", desc: "日常碎片、生活随笔与即时记录" },
+  { name: "日常", color: "#b86b6b", desc: "日常碎片、生活随笔与即时记录" },
   { name: "行旅", color: "#5e9b82", desc: "城市漫步、旅途见闻与足迹" },
   { name: "思考", color: "#8278a8", desc: "读书观影、社会观察与感悟" },
   { name: "技术", color: "#507ea8", desc: "代码、工具折腾与方法实践" },

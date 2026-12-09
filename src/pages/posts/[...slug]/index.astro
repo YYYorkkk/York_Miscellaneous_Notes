@@ -16,6 +16,7 @@ import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
 import PostEnd from "@/custom/PostEnd.astro";
+import { getCategoryConfig } from "@/data/categories";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -72,9 +73,11 @@ const {
   modDatetime,
   timezone,
   tags,
+  category,
   hideEditPost,
   hideToc,
 } = post.data;
+const catCfg = category ? getCategoryConfig(category) : null;
 
 const { Content, headings } = await render(post);
 const tocHeadings = config.features.toc && !hideToc ? headings : [];
@@ -118,8 +121,14 @@ const ogImage = ogImageUrl
     data-pagefind-body
   >
     <h1
-      style={{ viewTransitionName: toTransitionName(post.id) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
+      style={{
+        viewTransitionName: toTransitionName(post.id),
+        ...(catCfg ? { color: catCfg.color } : {}),
+      }}
+      class:list={[
+        "inline-block text-2xl font-bold sm:text-3xl",
+        { "text-accent": !catCfg },
+      ]}
     >
       {title}
     </h1>
