@@ -20,6 +20,7 @@ export const VISITED_CITIES: FootprintCity[] = [
 
   // 宁夏 & 甘肃
   { name: "银川", matchNames: ["银川市"], coords: [106.2309, 38.4872], note: "塞上江南" },
+  { name: "石嘴山", matchNames: ["石嘴山市"], coords: [106.3762, 39.0133], note: "沙湖芦苇" },
   { name: "兰州", matchNames: ["兰州市"], coords: [103.8236, 36.0580], note: "黄河穿城" },
 
   // 福建九地市
@@ -105,6 +106,7 @@ export const PAST_TRIPS: TravelPlanItem[] = [
 ];
 
 export const FUTURE_PLANS: TravelPlanItem[] = [
+  { period: "2027-4?", route: "北京", note: "白天想夜里哭 做梦都想去北京" },
   { period: "计划中", route: "河西走廊 · 武威 / 张掖 / 酒泉 / 敦煌", note: "沿丝绸之路向西" },
   { period: "计划中", route: "云南 · 大理 / 丽江 / 腾冲", note: "西南边陲田野与山水" },
   { period: "计划中", route: "新疆 · 北疆环线 / 伊犁", note: "草原、雪山与地理尺度" },

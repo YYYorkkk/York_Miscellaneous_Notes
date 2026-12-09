@@ -30,15 +30,25 @@ for (const post of posts) {
   }
 }
 
+const formatYMD = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 const cityMap = new Map(
-  VISITED_CITIES.map(c => [
-    normalizeCity(c.name),
-    {
-      ...c,
-      name: normalizeCity(c.name),
-      postCount: postsByCity.get(normalizeCity(c.name))?.length ?? 0,
-    },
-  ])
+  VISITED_CITIES.map(c => {
+    const cityPosts = postsByCity.get(normalizeCity(c.name)) ?? [];
+    return [
+      normalizeCity(c.name),
+      {
+        ...c,
+        name: normalizeCity(c.name),
+        postCount: cityPosts.length,
+        recentPosts: cityPosts.slice(0, 3).map(p => ({
+          title: p.data.title,
+          date: formatYMD(new Date(p.data.pubDatetime)),
+        })),
+      },
+    ];
+  })
 );
 
 for (const [city, list] of postsByCity.entries()) {
@@ -48,6 +58,10 @@ for (const [city, list] of postsByCity.entries()) {
       matchNames: [`${city}市`, city],
       note: "写作记录地",
       postCount: list.length,
+      recentPosts: list.slice(0, 3).map(p => ({
+        title: p.data.title,
+        date: formatYMD(new Date(p.data.pubDatetime)),
+      })),
     });
   }
 }

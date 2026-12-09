@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { slugifyStr } from "@/utils/slugify";
+import { getCategoryConfig } from "@/data/categories";
 import config from "@/config";
 
 type Props = {
@@ -74,6 +75,26 @@ for (const post of publishedPosts) {
   }
 }
 const tagStats = Array.from(tagMap.entries()).sort((a, b) => b[1] - a[1]);
+
+// 统计分类分布与占比
+const categoryMap = new Map<string, number>();
+for (const post of publishedPosts) {
+  const cat = post.data.category?.trim() || "未分类";
+  categoryMap.set(cat, (categoryMap.get(cat) ?? 0) + 1);
+}
+const totalPostCount = publishedPosts.length || 1;
+const categoryStats = Array.from(categoryMap.entries())
+  .map(([name, count]) => {
+    const cfg = getCategoryConfig(name);
+    const percent = Math.round((count / totalPostCount) * 1000) / 10;
+    return {
+      name: cfg.name,
+      color: cfg.color,
+      count,
+      percent,
+    };
+  })
+  .sort((a, b) => b.count - a.count);
 ---
 
 <section
@@ -117,6 +138,42 @@ const tagStats = Array.from(tagMap.entries()).sort((a, b) => b[1] - a[1]);
       </div>
     </div>
   </div>
+
+  {
+    categoryStats.length > 0 && (
+      <div class="border-border/60 mt-3 border-t border-dashed pt-3">
+        <!-- 彩色占比轴 -->
+        <div
+          class="bg-muted/40 border-border/50 flex h-2 w-full overflow-hidden rounded-xs border"
+          role="img"
+          aria-label="文章类型占比轴"
+        >
+          {categoryStats.map(cat => (
+            <div
+              style={`width: ${cat.percent}%; background-color: ${cat.color};`}
+              title={`${cat.name}: ${cat.count} 篇 (${cat.percent}%)`}
+              class="h-full transition-all duration-300 first:rounded-l-xs last:rounded-r-xs"
+            />
+          ))}
+        </div>
+        <!-- 分类图例 -->
+        <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          {categoryStats.map(cat => (
+            <div class="inline-flex items-center gap-1.5">
+              <span
+                class="inline-block size-2.5 shrink-0 rounded-xs"
+                style={`background-color: ${cat.color};`}
+              />
+              <span class="font-medium">{cat.name}</span>
+              <span class="text-muted-foreground">
+                {cat.count} ({cat.percent}%)
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   {
     tagStats.length > 0 && (

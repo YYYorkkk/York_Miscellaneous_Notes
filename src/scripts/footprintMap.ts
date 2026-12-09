@@ -1,5 +1,10 @@
 import * as echarts from "echarts";
 
+export type CityPostPreview = {
+  title: string;
+  date: string;
+};
+
 export type CityInfo = {
   name: string;
   matchNames?: string[];
@@ -7,6 +12,7 @@ export type CityInfo = {
   coords?: [number, number];
   note?: string;
   postCount: number;
+  recentPosts?: CityPostPreview[];
 };
 
 let chinaGeoPromise: Promise<unknown> | null = null;
@@ -95,19 +101,6 @@ export async function initFootprintMap() {
         })
       );
 
-      const scatterData = cities
-        .filter(c => Array.isArray(c.coords))
-        .map(c => ({
-          name: c.name,
-          value: [...(c.coords as [number, number]), c.postCount],
-          note: c.note ?? "",
-          postCount: c.postCount,
-          itemStyle: { color: c.postCount > 0 ? colors.accent : "#64748b" },
-          label: {
-            show: c.postCount > 0,
-          },
-        }));
-
       chart.setOption({
         backgroundColor: "transparent",
         tooltip: {
@@ -115,19 +108,21 @@ export async function initFootprintMap() {
           backgroundColor: colors.tooltipBg,
           borderColor: colors.tooltipBorder,
           textStyle: { color: colors.text, fontSize: 12 },
-          formatter: (params: {
-            name: string;
-            seriesType?: string;
-            data?: { postCount?: number; note?: string };
-          }) => {
-            if (params.seriesType === "scatter") {
-              const count = params.data?.postCount ?? 0;
-              const note = params.data?.note ? `<br/>${params.data.note}` : "";
-              return `<strong>${params.name}</strong>${note}<br/>记录文章：${count} 篇`;
-            }
+          extraCssText: "max-width: 260px; white-space: normal;",
+          formatter: (params: { name: string }) => {
             const matched = regionToCity.get(params.name);
             if (matched) {
-              return `<strong>${matched.name}</strong>（${params.name}）<br/>记录文章：${matched.postCount} 篇`;
+              const header = `<strong>${matched.name}</strong>${matched.note ? ` · <span style="opacity:0.75">${matched.note}</span>` : ""}`;
+              if (matched.recentPosts && matched.recentPosts.length > 0) {
+                const items = matched.recentPosts
+                  .map(
+                    p =>
+                      `<div style="margin-top:4px;line-height:1.4">· ${p.title} <span style="opacity:0.6;font-size:11px">(${p.date})</span></div>`
+                  )
+                  .join("");
+                return `${header}<div style="margin-top:4px;border-top:1px dashed rgba(128,128,128,0.35);padding-top:4px;">${items}</div>`;
+              }
+              return `${header}<div style="margin-top:4px;opacity:0.7;font-size:11px;">已踏足 · 暂无文章记录</div>`;
             }
             return params.name;
           },
@@ -149,26 +144,7 @@ export async function initFootprintMap() {
           },
           regions,
         },
-        series: [
-          {
-            name: "足迹城市",
-            type: "scatter",
-            coordinateSystem: "geo",
-            data: scatterData,
-            symbolSize: (val: number[]) => (val[2] > 0 ? 7 : 4),
-            label: {
-              formatter: "{b}",
-              position: "right",
-              color: colors.text,
-              fontSize: 11,
-            },
-            emphasis: {
-              label: {
-                show: true,
-              },
-            },
-          },
-        ],
+        series: [],
       });
     };
 

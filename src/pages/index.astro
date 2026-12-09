@@ -36,16 +36,58 @@ const homePath = getRelativeLocaleUrl(locale, "");
   >
     <WritingStats {posts} />
 
-    <section id="hero" class="border-border border-b border-dashed pt-4 pb-6">
+    {
+      featuredPosts.length > 0 && (
+        <section
+          id="featured"
+          class="border-border border-b border-dashed pt-4 pb-6"
+        >
+          <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
+            {t.home.featured}
+          </h2>
+          <ul class="mt-4">
+            {featuredPosts.map(data => (
+              <Card variant="h3" {...data} />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      recentPosts.length > 0 && (
+        <section id="recent-posts" class="border-border border-b border-dashed pt-6 pb-6">
+          <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
+            {t.home.recentPosts}
+          </h2>
+          <ul class="mt-4">
+            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
+              <Card variant="h3" {...data} />
+            ))}
+          </ul>
+          <div class="mt-6 text-center">
+            <LinkButton
+              href={getRelativeLocaleUrl(locale, "posts")}
+              class="border-border hover:border-accent hover:text-accent inline-flex items-center gap-1 border px-4 py-1.5 text-sm transition-colors"
+            >
+              {t.home.allPosts}
+              <IconArrowRight class="inline-block rtl:-rotate-180" />
+            </LinkButton>
+          </div>
+        </section>
+      )
+    }
+
+    <section id="hero" class="pt-8 pb-8">
       <div class="mb-3 flex flex-wrap items-center gap-2 text-xs tracking-wider uppercase">
         <span class="border-border bg-muted/40 border px-2 py-0.5">
-          Sociology
+          Daily Notes
         </span>
         <span class="border-border bg-muted/40 border px-2 py-0.5">
-          Computation
+          Photography
         </span>
         <span class="border-border bg-muted/40 border px-2 py-0.5">
-          Field Notes
+          Fragments
         </span>
       </div>
       <h1 class="my-3 inline-block text-3xl font-bold tracking-tight sm:my-5 sm:text-4xl">
@@ -67,17 +109,17 @@ const homePath = getRelativeLocaleUrl(locale, "");
       </a>
 
       <p class="border-accent/60 border-l-2 pl-4 leading-relaxed">
-        目前在西安交通大学社会学系攻读硕士学位。这里用于记录研究笔记、计算方法实践、技术工具折腾心得，以及一些零散的阅读与思考。
+        目前在西安读书。这里用来存放日常碎片、旅行足迹、街头光影，以及一些不太想发在朋友圈里的随手思考。
       </p>
       <p class="mt-3 text-sm opacity-90">
-        研究兴趣聚焦于<strong>计算社会学</strong>、<strong>社会网络分析</strong>、<strong>地理社会学</strong>与<strong>文本分析</strong>。欢迎查看{" "}
+        偶尔也记录一些技术折腾与读书笔记。欢迎去{" "}
         <LinkButton
           class="hover:text-accent underline decoration-dashed underline-offset-4"
           href={getRelativeLocaleUrl(locale, "about")}
         >
-          关于我
+          About
         </LinkButton>{" "}
-        了解更多。
+        了解更多，或在留言板里打个招呼。
       </p>
       {
         socials.length > 0 && (
@@ -90,52 +132,6 @@ const homePath = getRelativeLocaleUrl(locale, "");
         )
       }
     </section>
-
-    {
-      featuredPosts.length > 0 && (
-        <section
-          id="featured"
-          class:list={[
-            "pt-10 pb-6",
-            { "border-border border-b border-dashed": recentPosts.length > 0 },
-          ]}
-        >
-          <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
-            {t.home.featured}
-          </h2>
-          <ul class="mt-4">
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-10 pb-6">
-          <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
-            {t.home.recentPosts}
-          </h2>
-          <ul class="mt-4">
-            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    <div class="border-border border-t border-dashed py-6 text-center">
-      <LinkButton
-        href={getRelativeLocaleUrl(locale, "posts")}
-        class="border-border hover:border-accent hover:text-accent inline-flex items-center gap-1 border px-4 py-1.5 text-sm transition-colors"
-      >
-        {t.home.allPosts}
-        <IconArrowRight class="inline-block rtl:-rotate-180" />
-      </LinkButton>
-    </div>
   </main>
   <Footer />
 </Layout>

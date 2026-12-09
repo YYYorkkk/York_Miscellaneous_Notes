@@ -3,8 +3,8 @@ import { defineAstroPaperConfig } from "./src/types/config";
 export default defineAstroPaperConfig({
   site: {
     url: "https://yorkzhou.blog/",
-    title: "York's Miscellaneous Notes",
-    description: "York 的个人主页与学术笔记：计算社会学、社会网络分析、地理社会学与文本分析。",
+    title: "York's Notes",
+    description: "York 的个人主页与生活杂记：记录日常切片、旅行光影与随手思考。",
     author: "York",
     profile: "https://github.com/YYYorkkk",
     ogImage: "default-og.jpg",

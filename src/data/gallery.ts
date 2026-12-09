@@ -18,7 +18,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     src: "/gallery/DSC01989.jpg",
     location: "西安",
     date: "2026.11.06",
-    camera: "Sony A7C II · 28-200mm F2.8-5.6",
+    camera: "Sony A7C II · 200mm · f/6.3 · 1/400s · ISO 100",
     description: "终南山古观音禅寺的千年银杏，满树金黄与古刹檐角相映。",
   },
   {
@@ -26,7 +26,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     src: "/gallery/DSC02225.jpg",
     location: "西安",
     date: "2026.11.25",
-    camera: "Sony A7C II · 28-200mm F2.8-5.6",
+    camera: "Sony A7C II · 28mm · f/5.0 · 1/125s · ISO 100",
     description: "西安交通大学兴庆校区秋日梧桐道，落叶铺满整条长街。",
   },
   {
@@ -34,7 +34,15 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     src: "/gallery/DSC02317.jpg",
     location: "西安",
     date: "2026.11.25",
-    camera: "Sony A7C II · 28-200mm F2.8-5.6",
+    camera: "Sony A7C II · 200mm · f/5.6 · 1/200s · ISO 100",
     description: "高处俯瞰兴庆宫公园的秋日林木与湖面空间肌理。",
+  },
+  {
+    title: "星海广场",
+    src: "/gallery/DSC08736.JPG",
+    location: "大连",
+    date: "2026.06.25",
+    camera: "Sony A7C II · 28mm · f/8.0 · 1/250s · ISO 100",
+    description: "夏日的大连星海广场，海风与城市海岸线。",
   },
 ];

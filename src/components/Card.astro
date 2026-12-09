@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { toTransitionName } from "@/utils/toTransitionName";
+import { getCategoryConfig } from "@/data/categories";
 import Datetime from "./Datetime.astro";
 
 type Props = {
@@ -10,24 +11,41 @@ type Props = {
 
 const { variant: Heading = "h2", id, data, filePath } = Astro.props;
 
-const { title, description, ...props } = data;
+const { title, description, category, ...props } = data;
+const catCfg = category ? getCategoryConfig(category) : null;
 ---
 
 <li
   class="group border-border/70 border-l-border hover:border-l-accent hover:bg-muted/25 border-b border-l-2 border-dashed py-5 pl-4 transition-all duration-200 last:border-b-0"
 >
-  <a
-    href={getPostUrl(id, filePath, Astro.currentLocale)}
-    class:list={[
-      "text-accent inline-block text-lg font-medium transition-transform duration-200 group-hover:translate-x-0.5",
-      "decoration-dashed underline-offset-4 hover:underline",
-      "focus-visible:no-underline focus-visible:underline-offset-0",
-    ]}
-  >
-    <Heading transition:name={toTransitionName(id)}>
-      {title}
-    </Heading>
-  </a>
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <a
+      href={getPostUrl(id, filePath, Astro.currentLocale)}
+      class:list={[
+        "text-accent inline-block text-lg font-medium transition-transform duration-200 group-hover:translate-x-0.5",
+        "decoration-dashed underline-offset-4 hover:underline",
+        "focus-visible:no-underline focus-visible:underline-offset-0",
+      ]}
+    >
+      <Heading transition:name={toTransitionName(id)}>
+        {title}
+      </Heading>
+    </a>
+    {
+      catCfg && (
+        <span
+          class="inline-flex shrink-0 items-center gap-1.5 border px-2 py-0.5 text-[11px]"
+          style={`border-color: ${catCfg.color}55; color: ${catCfg.color};`}
+        >
+          <span
+            class="inline-block size-1.5 rounded-full"
+            style={`background-color: ${catCfg.color};`}
+          />
+          {catCfg.name}
+        </span>
+      )
+    }
+  </div>
   <Datetime {...props} />
   <p class="mt-1 text-sm leading-relaxed opacity-90">{description}</p>
 </li>
