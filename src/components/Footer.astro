@@ -27,7 +27,7 @@ const currentYear = new Date().getFullYear();
       <span>{t.footer.allRightsReserved}</span>
       <span class="hidden sm:inline">&nbsp;|&nbsp;</span>
       <span class="text-muted-foreground text-xs">
-        访问 <span id="vercount_value_site_pv">-</span> · 访客 <span id="vercount_value_site_uv">-</span>
+        浏览 <span id="vercount_value_site_pv">-</span> · 访客 <span id="vercount_value_site_uv">-</span>
       </span>
     </div>
   </div>
@@ -35,6 +35,12 @@ const currentYear = new Date().getFullYear();
 
 <script>
   function refreshVercount() {
+    if (
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"
+    ) {
+      return;
+    }
     const old = document.getElementById("vercount-script");
     if (old) old.remove();
     const s = document.createElement("script");
