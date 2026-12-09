@@ -67,8 +67,10 @@ for (const [city, list] of postsByCity.entries()) {
 }
 
 const cities = Array.from(cityMap.values());
+const citiesWithPosts = cities.filter(c => c.postCount > 0);
+const citiesWithoutPosts = cities.filter(c => c.postCount === 0);
 const totalVisited = cities.length;
-const totalWithPosts = cities.filter(c => c.postCount > 0).length;
+const totalWithPosts = citiesWithPosts.length;
 ---
 
 <Layout title={`足迹 | ${config.site.title}`}>
@@ -92,25 +94,38 @@ const totalWithPosts = cities.filter(c => c.postCount > 0).length;
           座
         </span>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5" id="city-filter-bar">
+      <div class="flex flex-wrap items-center gap-2" id="city-filter-bar">
         <button
           type="button"
           data-city="ALL"
-          class="city-btn border-accent text-accent border px-2 py-0.5 transition-colors"
+          class="city-btn border-accent text-accent border px-3 py-1.5 text-xs transition-colors"
         >
           全部
         </button>
         {
-          cities.map(city => (
+          citiesWithPosts.map(city => (
             <button
               type="button"
               data-city={city.name}
-              class="city-btn border-border/80 hover:border-accent hover:text-accent border px-2 py-0.5 transition-colors"
+              class="city-btn border-border/80 hover:border-accent hover:text-accent border px-3 py-1.5 text-xs transition-colors"
             >
-              {city.name}
-              {city.postCount > 0 ? ` (${city.postCount})` : ""}
+              {city.name} ({city.postCount})
             </button>
           ))
+        }
+        {
+          citiesWithoutPosts.length > 0 && (
+            <select
+              id="city-select"
+              aria-label="选择已踏足的城市"
+              class="border-border/80 bg-background text-foreground hover:border-accent focus:border-accent border px-2.5 py-1.5 text-xs outline-none transition-colors"
+            >
+              <option value="">选择城市 ({citiesWithoutPosts.length})</option>
+              {citiesWithoutPosts.map(city => (
+                <option value={city.name}>{city.name}</option>
+              ))}
+            </select>
+          )
         }
       </div>
     </div>
@@ -126,11 +141,6 @@ const totalWithPosts = cities.filter(c => c.postCount > 0).length;
         正在加载中国地级市矢量地图…
       </div>
       <div id="china-footprint-map" class="h-full w-full"></div>
-      <div
-        class="text-muted-foreground pointer-events-none absolute right-3 bottom-2 text-[11px]"
-      >
-        数据尺度：地级市 · 支持滚轮缩放与拖拽
-      </div>
     </div>
 
     <section id="city-posts-panel" class="border-border border-t border-dashed pt-6">

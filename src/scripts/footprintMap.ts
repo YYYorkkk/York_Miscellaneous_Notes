@@ -156,6 +156,7 @@ export async function initFootprintMap() {
       const emptyEl = document.getElementById("empty-city-msg");
       const items = document.querySelectorAll<HTMLElement>(".footprint-post-item");
       const btns = document.querySelectorAll<HTMLElement>(".city-btn");
+      const selectEl = document.getElementById("city-select") as HTMLSelectElement | null;
 
       btns.forEach(btn => {
         const isMatch = btn.dataset.city === targetCity;
@@ -163,6 +164,15 @@ export async function initFootprintMap() {
         btn.classList.toggle("text-accent", isMatch);
         btn.classList.toggle("border-border/80", !isMatch);
       });
+
+      if (selectEl) {
+        const hasOption = Array.from(selectEl.options).some(
+          o => o.value === targetCity
+        );
+        selectEl.value = hasOption ? targetCity : "";
+        selectEl.classList.toggle("border-accent", hasOption);
+        selectEl.classList.toggle("text-accent", hasOption);
+      }
 
       let visibleCount = 0;
       items.forEach(item => {
@@ -208,6 +218,17 @@ export async function initFootprintMap() {
         }
       });
     });
+
+    const selectEl = document.getElementById("city-select") as HTMLSelectElement | null;
+    if (selectEl) {
+      selectEl.addEventListener("change", () => {
+        const target = selectEl.value || "ALL";
+        filterByCity(target);
+        if (target === "ALL") {
+          chart.setOption({ geo: { center: [104.5, 35.5], zoom: 1.2 } });
+        }
+      });
+    }
 
     const observer = new MutationObserver(() => renderChart());
     observer.observe(document.documentElement, {
