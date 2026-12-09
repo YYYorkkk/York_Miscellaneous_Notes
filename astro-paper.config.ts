@@ -2,7 +2,7 @@ import { defineAstroPaperConfig } from "./src/types/config";
 
 export default defineAstroPaperConfig({
   site: {
-    url: "https://astro-paper.pages.dev/",
+    url: "https://yorkzhou.blog/",
     title: "York's Miscellaneous Notes",
     description: "York 的个人主页与学术笔记：计算社会学、社会网络分析、地理社会学与文本分析。",
     author: "York",
