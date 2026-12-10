@@ -23,7 +23,7 @@ const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);
 const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
-const recentGallery = GALLERY_ITEMS.slice(0, 2);
+const recentGallery = GALLERY_ITEMS.slice(-2).reverse();
 const homePath = getRelativeLocaleUrl(locale, "");
 ---
 

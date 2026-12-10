@@ -19,14 +19,24 @@ import config from "@/config";
       class="border-border/70 mb-6 flex flex-wrap items-center justify-between gap-2 border border-dashed px-3 py-2 text-xs"
     >
       <span>共展出 <strong>{GALLERY_ITEMS.length}</strong> 件作品</span>
-      <span class="text-muted-foreground">点击任意画框可放大预览</span>
+      <div class="flex items-center gap-3">
+        <span class="text-muted-foreground hidden sm:inline">点击任意画框可放大预览</span>
+        <button
+          id="gallery-sort-btn"
+          type="button"
+          class="border-border/80 hover:border-accent hover:text-accent border px-2.5 py-1 text-xs transition-colors"
+        >
+          ⇅ 排序:时间
+        </button>
+      </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+    <div id="gallery-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2">
       {
         GALLERY_ITEMS.map((item, idx) => (
           <figure
             class="gallery-card group border-border/80 hover:border-accent cursor-pointer border p-3 transition-colors"
+            data-order={idx}
             data-src={item.src}
             data-back-src={item.backSrc ?? ""}
             data-title={item.title}
@@ -166,6 +176,25 @@ import config from "@/config";
     const metaEl = document.getElementById("lightbox-meta");
     const descEl = document.getElementById("lightbox-desc");
     const closeBtn = document.getElementById("lightbox-close");
+    const gridEl = document.getElementById("gallery-grid");
+    const sortBtn = document.getElementById("gallery-sort-btn");
+
+    if (gridEl && sortBtn) {
+      let isDesc = false;
+      sortBtn.addEventListener("click", () => {
+        isDesc = !isDesc;
+        const cards = Array.from(
+          gridEl.querySelectorAll<HTMLElement>(".gallery-card")
+        );
+        cards.sort((a, b) => {
+          const oa = Number(a.dataset.order ?? 0);
+          const ob = Number(b.dataset.order ?? 0);
+          return isDesc ? ob - oa : oa - ob;
+        });
+        cards.forEach(c => gridEl.appendChild(c));
+        sortBtn.textContent = isDesc ? "⇅ 排序：从晚到早" : "⇅ 排序：从早到晚";
+      });
+    }
 
     if (
       !lightbox ||
