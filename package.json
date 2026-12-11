@@ -26,6 +26,8 @@
     "echarts": "^6.1.0",
     "lodash.kebabcase": "^4.1.1",
     "rehype-callouts": "^2.2.0",
+    "remark-breaks": "^4.0.0",
+    "remark-cjk-friendly": "^2.3.4",
     "remark-collapse": "^0.1.2",
     "remark-toc": "^9.0.0",
     "satori": "^0.63.2",
