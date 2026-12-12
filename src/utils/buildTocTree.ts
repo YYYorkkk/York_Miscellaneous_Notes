@@ -27,7 +27,7 @@ export function buildTocTree(headings: Heading[], maxDepth = 3): TocItem[] {
   return root;
 }
 
-/** A TOC is worth showing from 2 headings in its depth range. */
+/** Show the TOC when there is a heading in its depth range. */
 export function hasToc(headings: Heading[], maxDepth = 3) {
-  return headings.filter(h => h.depth >= 2 && h.depth <= maxDepth).length >= 2;
+  return headings.some(h => h.depth >= 2 && h.depth <= maxDepth);
 }

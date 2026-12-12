@@ -80,7 +80,8 @@ const {
 const catCfg = category ? getCategoryConfig(category) : null;
 
 const { Content, headings } = await render(post);
-const tocHeadings = config.features.toc && !hideToc ? headings : [];
+const tocHeadings =
+  config.features.toc && !hideToc ? headings.filter(h => h.depth === 2) : [];
 
 let ogImageUrl: string | undefined;
 
@@ -134,7 +135,7 @@ const ogImage = ogImageUrl
     </h1>
 
     <div class="my-2 flex items-center gap-2">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
+      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" showTime />
       <span
         aria-hidden="true"
         class:list={[
