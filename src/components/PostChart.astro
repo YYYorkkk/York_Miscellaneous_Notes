@@ -1,0 +1,179 @@
+---
+type Props = {
+  caption: string;
+  points: [label: string, value: number][];
+  type?: "bar" | "line";
+  unit?: string;
+};
+
+const { caption, points, type = "bar", unit } = Astro.props;
+const valueLabel = unit ? `数值（${unit}）` : "数值";
+---
+
+<post-chart
+  data-type={type}
+  data-points={JSON.stringify(points)}
+  data-unit={unit}
+>
+  <figure>
+    <figcaption>{caption}{unit && `（${unit}）`}</figcaption>
+    <div class="chart-plot" aria-hidden="true"></div>
+    <details>
+      <summary>查看数据</summary>
+      <div class="chart-data">
+        <table aria-label={caption}>
+          <thead>
+            <tr>
+              <th scope="col">类别</th>
+              <th scope="col">{valueLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              points.map(([label, value]) => (
+                <tr>
+                  <th scope="row">{label}</th>
+                  <td>{value}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </figure>
+</post-chart>
+
+<script>
+  import { init, use, type EChartsType } from "echarts/core";
+  import type { EChartsOption } from "echarts";
+  import { BarChart, LineChart } from "echarts/charts";
+  import { GridComponent, TooltipComponent } from "echarts/components";
+  import { SVGRenderer } from "echarts/renderers";
+
+  use([BarChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
+
+  class PostChart extends HTMLElement {
+    private chart?: EChartsType;
+    private resizeObserver?: ResizeObserver;
+    private themeObserver?: MutationObserver;
+
+    connectedCallback() {
+      const plot = this.querySelector<HTMLElement>(".chart-plot");
+      const points = JSON.parse(this.dataset.points ?? "[]") as [
+        string,
+        number,
+      ][];
+      if (!plot || !points.length) return;
+
+      const chart = init(plot, undefined, { renderer: "svg" });
+      const type = this.dataset.type === "line" ? "line" : "bar";
+      const unit = this.dataset.unit;
+      const root = document.documentElement;
+      const categories = points.map(([label]) => label);
+      const values = points.map(([, value]) => value);
+      this.chart = chart;
+
+      const render = () => {
+        const styles = getComputedStyle(root);
+        const accent = styles.getPropertyValue("--accent").trim();
+        const foreground = styles.getPropertyValue("--foreground").trim();
+        const background = styles.getPropertyValue("--background").trim();
+        const muted = styles.getPropertyValue("--muted-foreground").trim();
+        const gridColor = styles.getPropertyValue("--muted").trim();
+
+        chart.setOption<EChartsOption>({
+          animation: false,
+          color: [accent],
+          grid: { left: 8, right: 12, top: 16, bottom: 4 },
+          tooltip: {
+            trigger: "axis",
+            renderMode: "richText",
+            confine: true,
+            backgroundColor: background,
+            borderColor: gridColor,
+            textStyle: { color: foreground },
+            valueFormatter: value =>
+              unit ? `${value} ${unit}` : String(value),
+          },
+          xAxis: {
+            type: "category",
+            data: categories,
+            boundaryGap: type === "bar",
+            axisLabel: { color: muted, hideOverlap: true },
+            axisLine: { lineStyle: { color: gridColor } },
+            axisTick: { show: false },
+          },
+          yAxis: {
+            type: "value",
+            axisLabel: { color: muted, hideOverlap: true },
+            splitLine: { lineStyle: { color: gridColor, type: "dashed" } },
+          },
+          series: [
+            type === "line"
+              ? { type: "line", data: values, symbolSize: 7 }
+              : { type: "bar", data: values, barMaxWidth: 36 },
+          ],
+        });
+      };
+
+      render();
+      this.resizeObserver = new ResizeObserver(() => chart.resize());
+      this.resizeObserver.observe(plot);
+      this.themeObserver = new MutationObserver(render);
+      this.themeObserver.observe(root, { attributeFilter: ["data-theme"] });
+    }
+
+    disconnectedCallback() {
+      this.resizeObserver?.disconnect();
+      this.themeObserver?.disconnect();
+      this.chart?.dispose();
+    }
+  }
+
+  if (!customElements.get("post-chart")) {
+    customElements.define("post-chart", PostChart);
+  }
+</script>
+
+<style>
+  post-chart {
+    display: block;
+  }
+
+  figure {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-muted);
+    border-radius: 0.5rem;
+    background: var(--color-background);
+  }
+
+  figcaption {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .chart-plot {
+    display: none;
+  }
+
+  post-chart:defined .chart-plot {
+    display: block;
+    height: clamp(15rem, 42vw, 18rem);
+  }
+
+  details {
+    display: block;
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+  }
+
+  .chart-data {
+    overflow-x: auto;
+  }
+
+  table {
+    margin-block: 0.5rem 0;
+  }
+</style>

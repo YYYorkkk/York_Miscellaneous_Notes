@@ -55,6 +55,16 @@
       }
     }
 
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-block: 0.25rem;
+    }
+
+    .katex-display > .katex {
+      min-inline-size: max-content;
+    }
+
     figcaption {
       @apply opacity-75;
     }

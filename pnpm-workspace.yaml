@@ -1,5 +1,7 @@
 # pnpm < 10.5 refuses a workspace file without `packages`
 packages: ["."]
+overrides:
+  katex: "^0.19.1"
 allowBuilds:
   esbuild: true
   sharp: true

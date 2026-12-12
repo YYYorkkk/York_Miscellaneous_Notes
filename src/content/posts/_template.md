@@ -12,6 +12,21 @@ tags:
 # featured: false   # 设为 true 可置顶到首页精选区
 # draft: true       # 设为 true 时仅本地预览可见，正式构建不会发布
 # hideToc: false    # 设为 true 可隐藏文章目录
+#
+# 公式（.md 和 .mdx）。行内公式写成 $x_i$。独立公式另起一段，两个 $$ 各占一行。
+# $$
+# \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
+# $$
+#
+# 图表（.mdx）。将模板另存为 .mdx，在下面的 --- 之后、正文之前加入这一行。
+# import PostChart from "@/components/PostChart.astro";
+# 在正文插入组件。type="bar" 是柱状图，type="line" 是折线图。
+# <PostChart
+#   type="bar"
+#   caption="每天的阅读时长"
+#   unit="分钟"
+#   points={[["周一", 18], ["周二", 32], ["周三", 25]]}
+# />
 ---
 
 这里开始写正文……
