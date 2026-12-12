@@ -8,23 +8,20 @@ import { glob, type Loader } from "astro/loaders";
 const runGit = promisify(execFile);
 
 async function getPostTimestamp(filePath: string, root: string) {
-  if (process.env.CI || process.env.WORKERS_CI) {
-    // A CI checkout gives files a new mtime; Git retains the commit timestamp.
-    const commit = await runGit(
-      "git",
-      [
-        "--literal-pathspecs",
-        "log",
-        "-1",
-        "--format=%cI",
-        "--",
-        relative(root, filePath),
-      ],
-      { cwd: root }
-    ).catch(() => undefined);
-    const timestamp = Date.parse(commit?.stdout.trim() ?? "");
-    if (Number.isFinite(timestamp)) return new Date(timestamp);
-  }
+  const commit = await runGit(
+    "git",
+    [
+      "--literal-pathspecs",
+      "log",
+      "-1",
+      "--format=%cI",
+      "--",
+      relative(root, filePath),
+    ],
+    { cwd: root }
+  ).catch(() => undefined);
+  const timestamp = Date.parse(commit?.stdout.trim() ?? "");
+  if (Number.isFinite(timestamp)) return new Date(timestamp);
 
   return (await stat(filePath)).mtime;
 }
@@ -55,7 +52,7 @@ export function loadPosts(base: string): Loader {
         },
         async parseData(options) {
           const { data, filePath } = options;
-          if (data.pubDatetime === undefined && filePath) {
+          if (data.pubDatetime == null && filePath) {
             const pubDatetime = await getPostTimestamp(filePath, root);
             const parsed = await context.parseData({
               ...options,
