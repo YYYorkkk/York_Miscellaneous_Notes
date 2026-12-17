@@ -1,68 +1,65 @@
-import { execFile } from "node:child_process";
-import { stat } from "node:fs/promises";
-import { relative } from "node:path";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { basename, dirname, extname } from "node:path";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
 import { glob, type Loader } from "astro/loaders";
+import config from "@/config";
+import { CATEGORIES } from "@/data/categories";
+import { resolveTimezone } from "./resolveTimezone";
 
-const runGit = promisify(execFile);
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
-async function getPostTimestamp(filePath: string, root: string) {
-  const commit = await runGit(
-    "git",
-    [
-      "--literal-pathspecs",
-      "log",
-      "-1",
-      "--format=%cI",
-      "--",
-      relative(root, filePath),
-    ],
-    { cwd: root }
-  ).catch(() => undefined);
-  const timestamp = Date.parse(commit?.stdout.trim() ?? "");
-  if (Number.isFinite(timestamp)) return new Date(timestamp);
+function getFilenameDate(filePath: string): Date | undefined {
+  const stem = basename(filePath, extname(filePath));
+  const match = /^(\d{4})(?:[.-]|_)(\d{1,2})(?:[.-]|_)(\d{1,2})$/.exec(stem);
+  if (!match) return undefined;
 
-  return (await stat(filePath)).mtime;
+  const [, year, month, day] = match;
+  const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  const parsed = dayjs.tz(date, resolveTimezone(config.site.timezone));
+
+  return parsed.format("YYYY-MM-DD") === date ? parsed.toDate() : undefined;
+}
+
+function getDirectoryCategory(filePath: string): string | undefined {
+  const directory = basename(dirname(filePath));
+  return CATEGORIES.find(category => category.name === directory)?.name;
 }
 
 export function loadPosts(base: string): Loader {
   const loader = glob({ pattern: "**/[^_]*.{md,mdx}", base });
 
   return {
-    name: "posts-with-publish-time",
+    name: "posts-with-filename-date",
     load(context) {
-      const { store } = context;
-      const root = fileURLToPath(context.config.root);
-      const inferredDates = new WeakMap<object, number>();
-
       return loader.load({
         ...context,
-        store: {
-          ...store,
-          set(entry) {
-            const timestamp = inferredDates.get(entry.data);
-            // Refresh automatically dated posts even when only the timestamp changes.
-            const digest =
-              timestamp === undefined
-                ? entry.digest
-                : context.generateDigest(`${entry.digest}:${timestamp}`);
-            return store.set({ ...entry, digest });
-          },
-        },
         async parseData(options) {
           const { data, filePath } = options;
-          if (data.pubDatetime == null && filePath) {
-            const pubDatetime = await getPostTimestamp(filePath, root);
-            const parsed = await context.parseData({
-              ...options,
-              data: { ...data, pubDatetime },
-            });
-            inferredDates.set(parsed, pubDatetime.getTime());
-            return parsed;
+          if (!filePath) return context.parseData(options);
+
+          let inferredData = data;
+          if (data.pubDatetime == null) {
+            const filenameDate = getFilenameDate(filePath);
+            if (filenameDate) {
+              inferredData = { ...inferredData, pubDatetime: filenameDate };
+            }
+          }
+          if (data.category == null) {
+            const directoryCategory = getDirectoryCategory(filePath);
+            if (directoryCategory) {
+              inferredData = {
+                ...inferredData,
+                category: directoryCategory,
+              };
+            }
           }
 
-          return context.parseData(options);
+          return context.parseData({
+            ...options,
+            data: inferredData,
+          });
         },
       });
     },

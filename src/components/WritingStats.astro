@@ -16,11 +16,15 @@ const publishedPosts = posts.filter(({ data }) => !data.draft);
 
 // 统计时间范围与最新更新日期
 const dates = publishedPosts
-  .map(p => new Date(p.data.modDatetime ?? p.data.pubDatetime))
+  .flatMap(p =>
+    p.data.pubDatetime
+      ? [new Date(p.data.modDatetime ?? p.data.pubDatetime)]
+      : []
+  )
   .sort((a, b) => a.getTime() - b.getTime());
 
 const pubDates = publishedPosts
-  .map(p => new Date(p.data.pubDatetime))
+  .flatMap(p => (p.data.pubDatetime ? [new Date(p.data.pubDatetime)] : []))
   .sort((a, b) => a.getTime() - b.getTime());
 
 const formatYM = (d: Date) =>

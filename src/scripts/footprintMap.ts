@@ -2,7 +2,7 @@ import * as echarts from "echarts";
 
 export type CityPostPreview = {
   title: string;
-  date: string;
+  date?: string;
 };
 
 export type CityInfo = {
@@ -117,7 +117,7 @@ export async function initFootprintMap() {
                 const items = matched.recentPosts
                   .map(
                     p =>
-                      `<div style="margin-top:4px;line-height:1.4">· ${p.title} <span style="opacity:0.6;font-size:11px">(${p.date})</span></div>`
+                      `<div style="margin-top:4px;line-height:1.4">· ${p.title}${p.date ? ` <span style="opacity:0.6;font-size:11px">(${p.date})</span>` : ""}</div>`
                   )
                   .join("");
                 return `${header}<div style="margin-top:4px;border-top:1px dashed rgba(128,128,128,0.35);padding-top:4px;">${items}</div>`;

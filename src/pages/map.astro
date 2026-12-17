@@ -44,7 +44,9 @@ const cityMap = new Map(
         postCount: cityPosts.length,
         recentPosts: cityPosts.slice(0, 3).map(p => ({
           title: p.data.title,
-          date: formatYMD(new Date(p.data.pubDatetime)),
+          date: p.data.pubDatetime
+            ? formatYMD(new Date(p.data.pubDatetime))
+            : undefined,
         })),
       },
     ];
@@ -60,7 +62,9 @@ for (const [city, list] of postsByCity.entries()) {
       postCount: list.length,
       recentPosts: list.slice(0, 3).map(p => ({
         title: p.data.title,
-        date: formatYMD(new Date(p.data.pubDatetime)),
+        date: p.data.pubDatetime
+          ? formatYMD(new Date(p.data.pubDatetime))
+          : undefined,
       })),
     });
   }

@@ -16,16 +16,16 @@
 
 ```text
 ├── public/
-│   ├── gallery/             # 展厅摄影作品
 │   └── geo/                 # 中国地级市 GeoJSON 数据
 ├── src/
 │   ├── content/
+│   │   ├── gallery/         # 展厅照片（地点/YYYY.MM.DD/照片.jpg，同名 .md 写标题和描述）
 │   │   ├── pages/about.md   # 关于我页面内容
 │   │   └── posts/           # 博客文章（_template.md 为写作模板）
 │   └── data/
 │       ├── categories.ts    # 文章分类与配色配置
 │       ├── footprints.ts    # 足迹城市与旅行计划清单
-│       └── gallery.ts       # 展厅作品清单
+│       └── gallery.ts       # 展厅照片读取（自动解析目录日期、EXIF 与同名 .md）
 ├── astro-paper.config.ts    # 站点基础配置
 └── wrangler.jsonc           # Cloudflare Workers 部署配置
 ```

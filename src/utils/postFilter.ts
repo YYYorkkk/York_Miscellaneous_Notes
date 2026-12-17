@@ -22,6 +22,7 @@ dayjs.extend(timezone);
 export function postFilter({ data }: CollectionEntry<"posts">) {
   if (import.meta.env.DEV) return true;
   if (data.draft) return false;
+  if (!data.pubDatetime) return true;
 
   const tz = resolveTimezone(data.timezone ?? config.site.timezone);
   const publishDay = dayjs(data.pubDatetime).tz(tz).startOf("day");

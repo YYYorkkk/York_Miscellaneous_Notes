@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconRss from "@/assets/icons/IconRss.svg";
@@ -9,7 +10,7 @@ import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import WritingStats from "@/components/WritingStats.astro";
-import { GALLERY_ITEMS } from "@/data/gallery";
+import { getGalleryItems } from "@/data/gallery";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -23,7 +24,7 @@ const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);
 const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
-const recentGallery = GALLERY_ITEMS.slice(-2).reverse();
+const recentGallery = [...(await getGalleryItems())].slice(-2).reverse();
 const homePath = getRelativeLocaleUrl(locale, "");
 ---
 
@@ -36,7 +37,9 @@ const homePath = getRelativeLocaleUrl(locale, "");
     class="app-layout"
   >
     <section id="hero" class="border-border border-b border-dashed pt-8 pb-6">
-      <div class="mb-3 flex flex-wrap items-center gap-2 text-xs tracking-wider uppercase">
+      <div
+        class="mb-3 flex flex-wrap items-center gap-2 text-xs tracking-wider uppercase"
+      >
         <span class="border-border bg-muted/40 border px-2 py-0.5">
           Daily Notes
         </span>
@@ -47,7 +50,9 @@ const homePath = getRelativeLocaleUrl(locale, "");
           Fragments
         </span>
       </div>
-      <h1 class="my-3 inline-block text-3xl font-bold tracking-tight sm:my-5 sm:text-4xl">
+      <h1
+        class="my-3 inline-block text-3xl font-bold tracking-tight sm:my-5 sm:text-4xl"
+      >
         你好，我是 York
       </h1>{" "}
       <a
@@ -102,7 +107,10 @@ const homePath = getRelativeLocaleUrl(locale, "");
 
     {
       recentPosts.length > 0 && (
-        <section id="recent-posts" class="border-border border-b border-dashed pt-8 pb-6">
+        <section
+          id="recent-posts"
+          class="border-border border-b border-dashed pt-8 pb-6"
+        >
           <h2 class="border-accent border-l-4 pl-3 text-xl font-semibold tracking-wide">
             {t.home.recentPosts}
           </h2>
@@ -136,16 +144,20 @@ const homePath = getRelativeLocaleUrl(locale, "");
                 href={getRelativeLocaleUrl(locale, "gallery")}
                 class="group border-border/80 hover:border-accent block border p-2.5 transition-colors"
               >
-                <div class="border-border/60 aspect-[4/3] overflow-hidden border bg-muted/20">
-                  <img
+                <div class="border-border/60 bg-muted/20 aspect-[4/3] overflow-hidden border">
+                  <Image
                     src={item.src}
                     alt={item.title}
                     loading="lazy"
+                    widths={[480, 960]}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 480px"
+                    format="webp"
+                    quality={80}
                     class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                   />
                 </div>
                 <div class="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span class="group-hover:text-accent font-medium text-sm transition-colors">
+                  <span class="group-hover:text-accent text-sm font-medium transition-colors">
                     {item.title}
                   </span>
                   <span class="text-muted-foreground shrink-0 text-xs">

@@ -52,6 +52,14 @@ const catCfg = category ? getCategoryConfig(category) : null;
       )
     }
   </div>
-  <Datetime {...props} />
+  {
+    props.pubDatetime && (
+      <Datetime
+        pubDatetime={props.pubDatetime}
+        modDatetime={props.modDatetime}
+        timezone={props.timezone}
+      />
+    )
+  }
   <p class="mt-1 text-sm leading-relaxed opacity-90">{description}</p>
 </li>
