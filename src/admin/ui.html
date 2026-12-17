@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>本地内容管理 | York's Notes</title>
+    <style is:inline>
+      :root {
+        color-scheme: light;
+        --bg: #faf8f3;
+        --ink: #2b2a27;
+        --muted: #7a756b;
+        --border: #ddd6c9;
+        --accent: #b86b6b;
+        --ok: #3f7d5c;
+        --warn: #a56a1a;
+        --err: #b03a3a;
+        --panel: #ffffffcc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          ui-sans-serif, system-ui, "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        border-bottom: 1px dashed var(--border);
+        padding-bottom: 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      header .hint {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin: 18px 0 20px;
+      }
+      .tab-btn {
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--ink);
+        padding: 6px 16px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .tab-btn.active {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      @media (min-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .card {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        padding: 18px;
+      }
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .dropzone {
+        border: 1px dashed var(--border);
+        padding: 26px 14px;
+        text-align: center;
+        color: var(--muted);
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .dropzone.dragover,
+      .dropzone:hover {
+        border-color: var(--accent);
+        background: #ffffff;
+      }
+      .dropzone strong {
+        color: var(--ink);
+      }
+      .preview {
+        margin-top: 12px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        display: none;
+      }
+      .preview img {
+        display: block;
+        width: 100%;
+        max-height: 300px;
+        object-fit: contain;
+        background: #f1ede4;
+      }
+      .status {
+        margin-top: 10px;
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+      .status.ok {
+        color: var(--ok);
+      }
+      .status.warn {
+        color: var(--warn);
+      }
+      .status.err {
+        color: var(--err);
+      }
+      .info-grid {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 12px;
+        font-size: 12px;
+      }
+      .info-grid dt {
+        color: var(--muted);
+      }
+      .info-grid dd {
+        margin: 0;
+        word-break: break-all;
+      }
+      form label {
+        display: block;
+        margin-top: 12px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      form label .opt {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      input[type="text"],
+      input[type="date"],
+      select,
+      textarea {
+        width: 100%;
+        margin-top: 4px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 400;
+      }
+      textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+      textarea.body-editor {
+        min-height: 320px;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: 13px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .checks {
+        display: flex;
+        gap: 18px;
+        margin-top: 12px;
+        font-size: 13px;
+      }
+      .checks label {
+        margin: 0;
+        font-weight: 400;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .btn {
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        padding: 8px 20px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .btn-secondary {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--border);
+      }
+      .post-list {
+        max-height: 300px;
+        overflow: auto;
+        border: 1px solid var(--border);
+        margin-bottom: 8px;
+      }
+      .post-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        padding: 8px 10px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+      }
+      .post-item:last-child {
+        border-bottom: 0;
+      }
+      .post-item:hover,
+      .post-item.active {
+        background: #f1ede4;
+      }
+      .post-item small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>本地内容管理</h1>
+        <span class="hint"
+          >仅本地开发模式可用 · 保存后直接写入 src/content · 不会自动 git 提交</span
+        >
+      </header>
+
+      <nav class="tabs">
+        <button type="button" class="tab-btn active" data-tab="photo">
+          上传照片
+        </button>
+        <button type="button" class="tab-btn" data-tab="post">写文章</button>
+      </nav>
+
+      <section id="panel-photo" class="layout">
+        <div class="card">
+          <h2>1. 选择照片</h2>
+          <div id="photo-drop" class="dropzone">
+            <strong>拖入照片</strong> 或点击选择本地图片
+            <input id="photo-input" type="file" accept="image/*" hidden />
+          </div>
+          <div id="photo-preview" class="preview">
+            <img id="photo-preview-img" alt="预览" />
+          </div>
+          <div id="photo-status" class="status"></div>
+          <dl id="photo-info" class="info-grid"></dl>
+          <p class="note">
+            支持 jpg / jpeg / png / webp。保存时会自动压缩（最长边不超过
+            2560px），图片放到
+            <code>src/content/gallery/地点/日期/</code>，并生成同名
+            <code>.md</code>。
+          </p>
+        </div>
+
+        <form id="photo-form" class="card">
+          <h2>2. 填写信息</h2>
+          <div class="row">
+            <label>
+              地点 <span class="opt">（必填）</span>
+              <input
+                id="photo-location"
+                name="location"
+                type="text"
+                placeholder="例如：西安"
+                required
+              />
+            </label>
+            <label>
+              日期
+              <input id="photo-date" name="date" type="date" required />
+            </label>
+          </div>
+          <label>
+            标题 <span class="opt">（留空默认用文件名）</span>
+            <input id="photo-title" name="title" type="text" />
+          </label>
+          <label>
+            描述
+            <textarea
+              id="photo-description"
+              name="description"
+              placeholder="这一刻的记录…"></textarea>
+          </label>
+          <label>
+            相机参数 <span class="opt">（从 EXIF 自动读取，可修改）</span>
+            <input id="photo-camera" name="camera" type="text" />
+          </label>
+          <label>
+            明信片背面 <span class="opt">（可选）</span>
+            <input id="photo-back" type="file" accept="image/*" />
+          </label>
+          <div class="actions">
+            <button id="photo-save" type="submit" class="btn" disabled>
+              保存照片
+            </button>
+            <span id="photo-result" class="status"></span>
+          </div>
+        </form>
+      </section>
+
+      <section id="panel-post" class="layout hidden">
+        <div class="card">
+          <h2>已有文章</h2>
+          <div id="post-list" class="post-list"></div>
+          <button id="post-new" type="button" class="btn btn-secondary">
+            新建文章
+          </button>
+          <p class="note">
+            点击文章可载入编辑；文件名与目录会根据日期和分类自动调整。
+          </p>
+        </div>
+
+        <form id="post-form" class="card">
+          <h2 id="post-form-title">新建文章</h2>
+          <label>
+            标题
+            <input id="post-title" type="text" required />
+          </label>
+          <div class="row">
+            <label>
+              分类
+              <select id="post-category">
+                <option value="日常">日常</option>
+                <option value="行旅">行旅</option>
+                <option value="思考">思考</option>
+                <option value="技术">技术</option>
+              </select>
+            </label>
+            <label>
+              日期
+              <input id="post-date" type="date" required />
+            </label>
+          </div>
+          <div class="row">
+            <label>
+              地点 <span class="opt">（可选）</span>
+              <input id="post-location" type="text" />
+            </label>
+            <label>
+              标签 <span class="opt">（逗号分隔）</span>
+              <input id="post-tags" type="text" />
+            </label>
+          </div>
+          <label>
+            描述
+            <input id="post-description" type="text" />
+          </label>
+          <div class="checks">
+            <label>
+              <input id="post-featured" type="checkbox" />
+              置顶
+            </label>
+            <label>
+              <input id="post-draft" type="checkbox" />
+              草稿
+            </label>
+          </div>
+          <label>
+            正文（Markdown）
+            <textarea id="post-body" class="body-editor"></textarea>
+          </label>
+          <div class="actions">
+            <button id="post-save" type="submit" class="btn">保存文章</button>
+            <span id="post-result" class="status"></span>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script is:inline>
+      (() => {
+        const $ = id => document.getElementById(id);
+
+        // ---------- Tabs ----------
+        const tabs = document.querySelectorAll(".tab-btn");
+        const panels = {
+          photo: $("panel-photo"),
+          post: $("panel-post"),
+        };
+        tabs.forEach(btn => {
+          btn.addEventListener("click", () => {
+            tabs.forEach(b => b.classList.toggle("active", b === btn));
+            Object.entries(panels).forEach(([key, panel]) => {
+              panel.classList.toggle("hidden", key !== btn.dataset.tab);
+            });
+            if (btn.dataset.tab === "post") loadPosts();
+          });
+        });
+
+        const todayIso = () => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        };
+
+        // ---------- Photo upload ----------
+        let photoFile = null;
+        let detectedCamera = "";
+
+        const drop = $("photo-drop");
+        const photoInput = $("photo-input");
+        const previewBox = $("photo-preview");
+        const previewImg = $("photo-preview-img");
+        const statusEl = $("photo-status");
+        const infoEl = $("photo-info");
+        const saveBtn = $("photo-save");
+
+        const setStatus = (el, type, text) => {
+          el.className = "status" + (type ? " " + type : "");
+          el.textContent = text;
+        };
+
+        drop.addEventListener("click", () => photoInput.click());
+        drop.addEventListener("dragover", e => {
+          e.preventDefault();
+          drop.classList.add("dragover");
+        });
+        drop.addEventListener("dragleave", () =>
+          drop.classList.remove("dragover")
+        );
+        drop.addEventListener("drop", e => {
+          e.preventDefault();
+          drop.classList.remove("dragover");
+          const file = e.dataTransfer?.files?.[0];
+          if (file) handlePhotoFile(file);
+        });
+        photoInput.addEventListener("change", () => {
+          const file = photoInput.files?.[0];
+          if (file) handlePhotoFile(file);
+        });
+
+        async function handlePhotoFile(file) {
+          photoFile = file;
+          previewImg.src = URL.createObjectURL(file);
+          previewBox.style.display = "block";
+          infoEl.innerHTML = "";
+          setStatus(statusEl, "", "正在读取 EXIF…");
+          saveBtn.disabled = true;
+
+          const formData = new FormData();
+          formData.append("photo", file, file.name);
+          try {
+            const res = await fetch("/__admin/gallery/inspect", {
+              method: "POST",
+              body: formData,
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "读取失败");
+
+            detectedCamera = data.camera || "";
+            $("photo-camera").value = detectedCamera;
+            if (data.date) $("photo-date").value = data.date;
+            else if (!$("photo-date").value) $("photo-date").value = todayIso();
+            $("photo-title").value = "";
+            $("photo-description").value = "";
+            $("photo-title").placeholder =
+              file.name.replace(/\.[^.]+$/, "") || "标题";
+
+            infoEl.innerHTML = `
+              <dt>文件名</dt><dd>${escapeHtml(data.filename)}</dd>
+              <dt>大小</dt><dd>${(data.size / 1024).toFixed(0)} KB</dd>
+              ${data.width ? `<dt>尺寸</dt><dd>${data.width} × ${data.height}</dd>` : ""}
+              <dt>相机参数</dt><dd>${escapeHtml(data.camera || "未检测到")}</dd>
+              <dt>拍摄时间</dt><dd>${escapeHtml(data.date || "未检测到")}</dd>
+            `;
+
+            if (data.exifFound) {
+              setStatus(
+                statusEl,
+                "ok",
+                `✓ 读取成功：${data.camera ? data.camera : ""}${data.camera && data.date ? " · " : ""}${data.date}`
+              );
+            } else {
+              setStatus(
+                statusEl,
+                "warn",
+                "⚠ 照片中没有找到 EXIF 信息，请手动填写日期和相机参数"
+              );
+            }
+            saveBtn.disabled = false;
+          } catch (error) {
+            setStatus(statusEl, "err", "✗ 读取失败：" + error.message);
+          }
+        }
+
+        const escapeHtml = value =>
+          String(value ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+
+        async function savePhoto(overwrite) {
+          if (!photoFile) return;
+          const fd = new FormData();
+          fd.append("photo", photoFile, photoFile.name);
+          fd.append("location", $("photo-location").value.trim());
+          fd.append("date", $("photo-date").value);
+          fd.append("title", $("photo-title").value.trim());
+          fd.append("description", $("photo-description").value.trim());
+          fd.append("camera", $("photo-camera").value.trim());
+          fd.append("overwrite", overwrite ? "true" : "false");
+          const back = $("photo-back").files?.[0];
+          if (back) fd.append("back", back, back.name);
+
+          const res = await fetch("/__admin/gallery/save", {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json();
+          if (res.status === 409 && !overwrite) {
+            const ok = window.confirm(
+              `${data.error}\n\n要覆盖这张照片和同名 .md 吗？`
+            );
+            if (ok) return savePhoto(true);
+            throw new Error("已取消覆盖");
+          }
+          if (!res.ok) throw new Error(data.error || "保存失败");
+          return data;
+        }
+
+        $("photo-form").addEventListener("submit", async e => {
+          e.preventDefault();
+          if (!photoFile) {
+            setStatus($("photo-result"), "err", "请先选择照片");
+            return;
+          }
+          saveBtn.disabled = true;
+          setStatus($("photo-result"), "", "正在保存…");
+          try {
+            const data = await savePhoto(false);
+            const formatSize = bytes =>
+              bytes >= 1024 * 1024
+                ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+                : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+            let message = `✓ 保存成功\n${data.file}\n${data.sidecar}`;
+            if (data.originalSize && data.savedSize) {
+              message += `\n压缩：${formatSize(data.originalSize)} → ${formatSize(data.savedSize)}`;
+            }
+            setStatus($("photo-result"), "ok", message);
+          } catch (error) {
+            setStatus($("photo-result"), "err", "✗ " + error.message);
+          } finally {
+            saveBtn.disabled = false;
+          }
+        });
+
+        // ---------- Posts ----------
+        const postListEl = $("post-list");
+        const postResult = $("post-result");
+        const postForm = $("post-form");
+        const postFormTitle = $("post-form-title");
+        let editingFile = null;
+        let posts = [];
+
+        function resetPostForm() {
+          editingFile = null;
+          postFormTitle.textContent = "新建文章";
+          $("post-title").value = "";
+          $("post-category").value = "日常";
+          $("post-date").value = todayIso();
+          $("post-location").value = "";
+          $("post-tags").value = "";
+          $("post-description").value = "";
+          $("post-featured").checked = false;
+          $("post-draft").checked = false;
+          $("post-body").value = "";
+          setStatus(postResult, "", "");
+          document
+            .querySelectorAll(".post-item")
+            .forEach(el => el.classList.remove("active"));
+        }
+
+        function renderPostList() {
+          postListEl.innerHTML = "";
+          for (const post of posts) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "post-item";
+            if (editingFile === post.path) btn.classList.add("active");
+            btn.innerHTML = `${escapeHtml(post.title)}<small>${escapeHtml(post.path)}</small>`;
+            btn.addEventListener("click", () => loadPost(post.path));
+            postListEl.appendChild(btn);
+          }
+        }
+
+        async function loadPosts() {
+          try {
+            const res = await fetch("/__admin/posts");
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "读取失败");
+            posts = data.posts || [];
+            renderPostList();
+          } catch (error) {
+            setStatus(
+              postResult,
+              "err",
+              "✗ 读取文章列表失败：" + error.message
+            );
+          }
+        }
+
+        async function loadPost(file) {
+          try {
+            const res = await fetch(
+              "/__admin/posts/get?file=" + encodeURIComponent(file)
+            );
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "读取失败");
+            editingFile = data.path;
+            postFormTitle.textContent = "编辑文章";
+            $("post-title").value = data.title || "";
+            $("post-category").value = data.category || "日常";
+            $("post-date").value = data.date || todayIso();
+            $("post-location").value = data.location || "";
+            $("post-tags").value = (data.tags || []).join(", ");
+            $("post-description").value = data.description || "";
+            $("post-featured").checked = Boolean(data.featured);
+            $("post-draft").checked = Boolean(data.draft);
+            $("post-body").value = data.body || "";
+            setStatus(postResult, "", `已载入：src/content/posts/${data.path}`);
+            renderPostList();
+          } catch (error) {
+            setStatus(postResult, "err", "✗ " + error.message);
+          }
+        }
+
+        $("post-new").addEventListener("click", resetPostForm);
+
+        postForm.addEventListener("submit", async e => {
+          e.preventDefault();
+          setStatus(postResult, "", "正在保存…");
+          const payload = {
+            file: editingFile || undefined,
+            title: $("post-title").value.trim(),
+            description: $("post-description").value.trim(),
+            category: $("post-category").value,
+            location: $("post-location").value.trim(),
+            tags: $("post-tags").value,
+            date: $("post-date").value,
+            featured: $("post-featured").checked,
+            draft: $("post-draft").checked,
+            body: $("post-body").value,
+          };
+          try {
+            const res = await fetch("/__admin/posts/save", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "保存失败");
+            editingFile = data.file;
+            postFormTitle.textContent = "编辑文章";
+            setStatus(
+              postResult,
+              "ok",
+              `✓ ${data.created ? "已创建" : "已保存"}：src/content/posts/${data.file}`
+            );
+            await loadPosts();
+            renderPostList();
+          } catch (error) {
+            setStatus(postResult, "err", "✗ " + error.message);
+          }
+        });
+
+        $("photo-date").value = todayIso();
+        resetPostForm();
+      })();
+    </script>
+  </body>
+</html>

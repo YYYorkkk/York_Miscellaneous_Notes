@@ -109,6 +109,13 @@ const galleryCards = await Promise.all(
         ))
       }
     </div>
+
+    <nav
+      id="gallery-pagination"
+      class="mt-8 hidden flex-wrap items-center justify-center gap-2 text-xs"
+      aria-label="展厅分页"
+    >
+    </nav>
   </Main>
   <Footer />
 
@@ -200,6 +207,8 @@ const galleryCards = await Promise.all(
 <script>
   function initLightbox() {
     const lightbox = document.getElementById("gallery-lightbox");
+    if (lightbox?.dataset.bound === "true") return;
+    if (lightbox) lightbox.dataset.bound = "true";
     const cardEl = document.getElementById("postcard-card");
     const imgEl = document.getElementById(
       "lightbox-img"
@@ -215,24 +224,106 @@ const galleryCards = await Promise.all(
     const closeBtn = document.getElementById("lightbox-close");
     const gridEl = document.getElementById("gallery-grid");
     const sortBtn = document.getElementById("gallery-sort-btn");
+    const paginationEl = document.getElementById("gallery-pagination");
 
-    if (gridEl && sortBtn) {
+    if (gridEl) {
+      const PAGE_SIZE = 8;
       let newestFirst = true;
-      sortBtn.addEventListener("click", () => {
-        newestFirst = !newestFirst;
-        const cards = Array.from(
-          gridEl.querySelectorAll<HTMLElement>(".gallery-card")
+      let currentPage = 1;
+      let cards = Array.from(
+        gridEl.querySelectorAll<HTMLElement>(".gallery-card")
+      );
+      const totalPages = () => Math.max(1, Math.ceil(cards.length / PAGE_SIZE));
+
+      const makeButton = (
+        label: string,
+        active: boolean,
+        disabled: boolean,
+        onClick: () => void
+      ) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        btn.disabled = disabled;
+        btn.className = [
+          "border px-2.5 py-1 transition-colors",
+          active
+            ? "border-accent text-accent"
+            : "border-border/80 hover:border-accent hover:text-accent",
+          disabled ? "cursor-default opacity-40" : "cursor-pointer",
+        ].join(" ");
+        btn.addEventListener("click", onClick);
+        return btn;
+      };
+
+      const renderPagination = () => {
+        if (!paginationEl) return;
+        paginationEl.innerHTML = "";
+        const pages = totalPages();
+        if (pages <= 1) {
+          paginationEl.classList.add("hidden");
+          paginationEl.classList.remove("flex");
+          return;
+        }
+        paginationEl.classList.remove("hidden");
+        paginationEl.classList.add("flex");
+
+        const goTo = (page: number) => {
+          currentPage = Math.min(pages, Math.max(1, page));
+          renderPage();
+          gridEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+
+        paginationEl.appendChild(
+          makeButton("‹ 上一页", false, currentPage === 1, () =>
+            goTo(currentPage - 1)
+          )
         );
-        cards.sort((a, b) => {
-          const da = a.dataset.date ?? "";
-          const db = b.dataset.date ?? "";
-          return newestFirst ? db.localeCompare(da) : da.localeCompare(db);
+        for (let page = 1; page <= pages; page++) {
+          paginationEl.appendChild(
+            makeButton(String(page), page === currentPage, false, () =>
+              goTo(page)
+            )
+          );
+        }
+        paginationEl.appendChild(
+          makeButton("下一页 ›", false, currentPage === pages, () =>
+            goTo(currentPage + 1)
+          )
+        );
+
+        const info = document.createElement("span");
+        info.className = "text-muted-foreground ml-2";
+        info.textContent = `第 ${currentPage} / ${pages} 页`;
+        paginationEl.appendChild(info);
+      };
+
+      const renderPage = () => {
+        cards.forEach((card, index) => {
+          const page = Math.floor(index / PAGE_SIZE) + 1;
+          card.classList.toggle("hidden", page !== currentPage);
         });
-        cards.forEach(card => gridEl.appendChild(card));
-        sortBtn.textContent = newestFirst
-          ? "⇅ 排序：从晚到早"
-          : "⇅ 排序：从早到晚";
-      });
+        renderPagination();
+      };
+
+      if (sortBtn) {
+        sortBtn.addEventListener("click", () => {
+          newestFirst = !newestFirst;
+          cards.sort((a, b) => {
+            const da = a.dataset.date ?? "";
+            const db = b.dataset.date ?? "";
+            return newestFirst ? db.localeCompare(da) : da.localeCompare(db);
+          });
+          cards.forEach(card => gridEl.appendChild(card));
+          currentPage = 1;
+          renderPage();
+          sortBtn.textContent = newestFirst
+            ? "⇅ 排序：从晚到早"
+            : "⇅ 排序：从早到晚";
+        });
+      }
+
+      renderPage();
     }
 
     if (

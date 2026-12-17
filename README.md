@@ -39,6 +39,14 @@ npm run build      # 类型检查、构建静态站点并生成 Pagefind 搜索�
 npm run preview    # 本地预览构建产物
 ```
 
+## 本地内容管理面板（仅开发模式）
+
+运行 `npm run dev` 后打开 `http://localhost:4321/admin`：
+
+- **上传照片**：拖入照片后自动读取 EXIF（相机参数、拍摄时间），填写地点、标题、描述即可保存到 `src/content/gallery/地点/日期/`，同时生成同名 `.md`，并支持可选明信片背面。
+- **写文章**：可视化新建或编辑 Markdown 文章，自动写入分类目录、文件名和 frontmatter。
+- 面板只存在本地开发服务器中（生产构建会返回 404，接口也不随构建发布）；保存只写入本地文件，不会自动 `git commit` / `push`。
+
 ## 致谢与协议
 
 本项目基于 [Sat Naing](https://satnaing.dev) 开源的 [AstroPaper](https://github.com/satnaing/astro-paper) 主题进行二次定制，遵循 [MIT License](LICENSE)。

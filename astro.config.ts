@@ -24,6 +24,7 @@ import {
   inlineTocDeprecation,
   rehypeInlineToc,
 } from "./src/utils/rehypeInlineToc";
+import { devAdminPlugin } from "./src/admin/devAdmin";
 import config from "./astro-paper.config";
 
 function remarkPostBreaks() {
@@ -80,7 +81,7 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), devAdminPlugin()],
   },
   fonts: [
     {
