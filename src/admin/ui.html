@@ -198,6 +198,76 @@
         align-items: center;
         gap: 6px;
       }
+      .kind-row {
+        border: 1px dashed var(--border);
+        padding: 10px 12px;
+      }
+      .kind-title {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .kind-checks {
+        margin-top: 8px;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+      }
+      .kind-checks input {
+        accent-color: var(--accent);
+      }
+      .series-photos-title {
+        margin-top: 12px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .series-photos {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .series-item {
+        display: grid;
+        grid-template-columns: 56px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid var(--border);
+        padding: 8px;
+        background: #fff;
+      }
+      .series-item img {
+        width: 56px;
+        height: 42px;
+        object-fit: cover;
+        border: 1px solid var(--border);
+        display: block;
+      }
+      .series-item .series-name {
+        font-size: 12px;
+        font-weight: 600;
+        word-break: break-all;
+      }
+      .series-item .series-meta {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .series-item input[type="text"] {
+        margin-top: 0;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      .series-item .cover-check {
+        font-size: 12px;
+        font-weight: 400;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      .series-item .cover-check input {
+        accent-color: var(--accent);
+      }
       .actions {
         display: flex;
         flex-wrap: wrap;
@@ -267,7 +337,8 @@
       <header>
         <h1>本地内容管理</h1>
         <span class="hint"
-          >仅本地开发模式可用 · 保存后直接写入 src/content · 不会自动 git 提交</span
+          >仅本地开发模式可用 · 保存后直接写入 src/content · 不会自动 git
+          提交</span
         >
       </header>
 
@@ -283,23 +354,58 @@
           <h2>1. 选择照片</h2>
           <div id="photo-drop" class="dropzone">
             <strong>拖入照片</strong> 或点击选择本地图片
-            <input id="photo-input" type="file" accept="image/*" hidden />
+            <span class="opt">（组合式支持一次多选）</span>
+            <input
+              id="photo-input"
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+            />
           </div>
           <div id="photo-preview" class="preview">
             <img id="photo-preview-img" alt="预览" />
+          </div>
+          <div id="series-photos-box" class="hidden">
+            <div class="series-photos-title">
+              已选照片 <span id="series-count" class="opt"></span>
+            </div>
+            <div id="series-photos" class="series-photos"></div>
           </div>
           <div id="photo-status" class="status"></div>
           <dl id="photo-info" class="info-grid"></dl>
           <p class="note">
             支持 jpg / jpeg / png / webp。保存时会自动压缩（最长边不超过
             2560px），图片放到
-            <code>src/content/gallery/地点/日期/</code>，并生成同名
-            <code>.md</code>。
+            <code>src/content/gallery/地点/日期/</code>。
+            <span id="upload-mode-hint"
+              >普通 /
+              明信片模式一次只处理第一张照片；组合式可一次多选，并逐张确认相机参数和封面。</span
+            >
           </p>
         </div>
 
         <form id="photo-form" class="card">
           <h2>2. 填写信息</h2>
+          <div class="kind-row">
+            <span class="kind-title"
+              >照片类型 <span class="opt">（三选一，打勾即可）</span></span
+            >
+            <div class="checks kind-checks">
+              <label>
+                <input id="kind-single" type="checkbox" checked />
+                普通（单张）
+              </label>
+              <label>
+                <input id="kind-postcard" type="checkbox" />
+                明信片（带背面）
+              </label>
+              <label>
+                <input id="kind-series" type="checkbox" />
+                组合式（同主题多张）
+              </label>
+            </div>
+          </div>
           <div class="row">
             <label>
               地点 <span class="opt">（必填）</span>
@@ -316,23 +422,38 @@
               <input id="photo-date" name="date" type="date" required />
             </label>
           </div>
-          <label>
+          <label id="photo-title-field">
             标题 <span class="opt">（留空默认用文件名）</span>
             <input id="photo-title" name="title" type="text" />
           </label>
+          <label id="series-field" class="hidden">
+            主题 / 系列
+            <span class="opt"
+              >（同主题多张照片一起上传时归为一个展厅卡片，点开可抽牌翻看）</span
+            >
+            <input
+              id="photo-series"
+              name="series"
+              type="text"
+              list="series-list"
+              placeholder="例如：香港 夜景 卢吉道"
+            />
+            <datalist id="series-list"></datalist>
+          </label>
           <label>
-            描述
+            描述 <span id="photo-description-hint" class="opt"></span>
             <textarea
               id="photo-description"
               name="description"
-              placeholder="这一刻的记录…"></textarea>
+              placeholder="这一刻的记录…"
+            ></textarea>
           </label>
-          <label>
+          <label id="photo-camera-field">
             相机参数 <span class="opt">（从 EXIF 自动读取，可修改）</span>
             <input id="photo-camera" name="camera" type="text" />
           </label>
-          <label>
-            明信片背面 <span class="opt">（可选）</span>
+          <label id="back-field" class="hidden">
+            明信片背面
             <input id="photo-back" type="file" accept="image/*" />
           </label>
           <div class="actions">
@@ -439,8 +560,28 @@
         };
 
         // ---------- Photo upload ----------
-        let photoFile = null;
-        let detectedCamera = "";
+        // selectedPhotos: [{ file, camera, data, error, thumbUrl }]
+        let selectedPhotos = [];
+        let coverIndex = 0;
+
+        const kindInputs = {
+          single: $("kind-single"),
+          postcard: $("kind-postcard"),
+          series: $("kind-series"),
+        };
+        const currentKind = () =>
+          kindInputs.postcard.checked
+            ? "postcard"
+            : kindInputs.series.checked
+              ? "series"
+              : "single";
+
+        const escapeHtml = value =>
+          String(value ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
 
         const drop = $("photo-drop");
         const photoInput = $("photo-input");
@@ -449,11 +590,43 @@
         const statusEl = $("photo-status");
         const infoEl = $("photo-info");
         const saveBtn = $("photo-save");
+        const seriesBox = $("series-photos-box");
+        const seriesListEl = $("series-photos");
+        const seriesCountEl = $("series-count");
 
         const setStatus = (el, type, text) => {
           el.className = "status" + (type ? " " + type : "");
           el.textContent = text;
         };
+
+        const applyKindUI = () => {
+          const kind = currentKind();
+          $("series-field").classList.toggle("hidden", kind !== "series");
+          $("back-field").classList.toggle("hidden", kind !== "postcard");
+          $("photo-title-field").classList.toggle("hidden", kind === "series");
+          $("photo-camera-field").classList.toggle("hidden", kind === "series");
+          $("photo-description-hint").textContent =
+            kind === "series" ? "（作为主题描述，写在封面照片的 .md 里）" : "";
+          renderSelectedPhotos();
+        };
+
+        Object.entries(kindInputs).forEach(([key, input]) => {
+          input.addEventListener("change", () => {
+            if (input.checked) {
+              Object.entries(kindInputs).forEach(([k, other]) => {
+                if (k !== key) other.checked = false;
+              });
+            } else if (!Object.values(kindInputs).some(i => i.checked)) {
+              kindInputs.single.checked = true;
+            }
+            // 切换到普通 / 明信片时只保留第一张
+            if (currentKind() !== "series" && selectedPhotos.length > 1) {
+              selectedPhotos = selectedPhotos.slice(0, 1);
+            }
+            applyKindUI();
+          });
+        });
+        applyKindUI();
 
         drop.addEventListener("click", () => photoInput.click());
         drop.addEventListener("dragover", e => {
@@ -466,127 +639,356 @@
         drop.addEventListener("drop", e => {
           e.preventDefault();
           drop.classList.remove("dragover");
-          const file = e.dataTransfer?.files?.[0];
-          if (file) handlePhotoFile(file);
+          if (e.dataTransfer?.files?.length)
+            handlePhotoFiles(e.dataTransfer.files);
         });
         photoInput.addEventListener("change", () => {
-          const file = photoInput.files?.[0];
-          if (file) handlePhotoFile(file);
+          if (photoInput.files?.length) handlePhotoFiles(photoInput.files);
         });
 
-        async function handlePhotoFile(file) {
-          photoFile = file;
-          previewImg.src = URL.createObjectURL(file);
-          previewBox.style.display = "block";
-          infoEl.innerHTML = "";
-          setStatus(statusEl, "", "正在读取 EXIF…");
-          saveBtn.disabled = true;
+        function renderSelectedPhotos() {
+          const kind = currentKind();
+          const isSeries = kind === "series";
 
-          const formData = new FormData();
-          formData.append("photo", file, file.name);
-          try {
-            const res = await fetch("/__admin/gallery/inspect", {
-              method: "POST",
-              body: formData,
+          if (!isSeries) {
+            seriesBox.classList.add("hidden");
+            const item = selectedPhotos[0];
+            if (item) {
+              if (!item.thumbUrl)
+                item.thumbUrl = URL.createObjectURL(item.file);
+              previewImg.src = item.thumbUrl;
+              previewBox.style.display = "block";
+            } else {
+              previewBox.style.display = "none";
+              previewImg.removeAttribute("src");
+            }
+            saveBtn.disabled = !item || !item.data;
+            return;
+          }
+
+          previewBox.style.display = "none";
+          seriesBox.classList.toggle("hidden", selectedPhotos.length === 0);
+          seriesCountEl.textContent = selectedPhotos.length
+            ? `（共 ${selectedPhotos.length} 张，可逐张修改相机参数，并选择一张作为封面）`
+            : "";
+          seriesListEl.innerHTML = "";
+          selectedPhotos.forEach((item, index) => {
+            const row = document.createElement("div");
+            row.className = "series-item";
+
+            if (!item.thumbUrl) item.thumbUrl = URL.createObjectURL(item.file);
+            const img = document.createElement("img");
+            img.src = item.thumbUrl;
+            img.alt = item.file.name;
+
+            const info = document.createElement("div");
+            const name = document.createElement("div");
+            name.className = "series-name";
+            name.textContent = item.file.name;
+            const meta = document.createElement("div");
+            meta.className = "series-meta";
+            const d = item.data;
+            meta.textContent = d
+              ? `${d.width ? `${d.width}×${d.height} · ` : ""}${Math.round((d.size || item.file.size) / 1024)} KB${d.date ? ` · ${d.date}` : ""}`
+              : item.error
+                ? `EXIF 读取失败：${item.error}`
+                : "读取中…";
+            const camInput = document.createElement("input");
+            camInput.type = "text";
+            camInput.value = item.camera;
+            camInput.placeholder = "相机参数（EXIF 未检测到时可手动填写）";
+            camInput.addEventListener("input", () => {
+              item.camera = camInput.value;
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || "读取失败");
+            info.append(name, meta, camInput);
 
-            detectedCamera = data.camera || "";
-            $("photo-camera").value = detectedCamera;
-            if (data.date) $("photo-date").value = data.date;
+            const coverLabel = document.createElement("label");
+            coverLabel.className = "cover-check";
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = "series-cover";
+            radio.checked = coverIndex === index;
+            radio.addEventListener("change", () => {
+              coverIndex = index;
+            });
+            coverLabel.append(radio, document.createTextNode("封面"));
+
+            row.append(img, info, coverLabel);
+            seriesListEl.appendChild(row);
+          });
+          saveBtn.disabled = selectedPhotos.length === 0;
+        }
+
+        async function handlePhotoFiles(fileList) {
+          const files = Array.from(fileList).filter(
+            f =>
+              f.type.startsWith("image/") || /\.(jpe?g|png|webp)$/i.test(f.name)
+          );
+          if (!files.length) return;
+
+          const kind = currentKind();
+          const isSeries = kind === "series";
+          const chosen = isSeries ? files : files.slice(0, 1);
+          selectedPhotos.forEach(item => {
+            if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+          });
+          selectedPhotos = chosen.map(file => ({
+            file,
+            camera: "",
+            data: null,
+            error: "",
+            thumbUrl: "",
+          }));
+          coverIndex = 0;
+          infoEl.innerHTML = "";
+          photoInput.value = "";
+          saveBtn.disabled = true;
+          renderSelectedPhotos();
+          setStatus(
+            statusEl,
+            "",
+            isSeries
+              ? `正在读取 ${chosen.length} 张照片的 EXIF…`
+              : "正在读取 EXIF…"
+          );
+
+          await Promise.all(
+            selectedPhotos.map(async item => {
+              const formData = new FormData();
+              formData.append("photo", item.file, item.file.name);
+              try {
+                const res = await fetch("/__admin/gallery/inspect", {
+                  method: "POST",
+                  body: formData,
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "读取失败");
+                item.data = data;
+                item.camera = data.camera || "";
+              } catch (error) {
+                item.error = error.message || "读取失败";
+              }
+            })
+          );
+
+          const firstData = selectedPhotos.find(item => item.data)?.data;
+
+          if (isSeries) {
+            if (firstData?.date) $("photo-date").value = firstData.date;
             else if (!$("photo-date").value) $("photo-date").value = todayIso();
-            $("photo-title").value = "";
-            $("photo-description").value = "";
-            $("photo-title").placeholder =
-              file.name.replace(/\.[^.]+$/, "") || "标题";
-
-            infoEl.innerHTML = `
-              <dt>文件名</dt><dd>${escapeHtml(data.filename)}</dd>
-              <dt>大小</dt><dd>${(data.size / 1024).toFixed(0)} KB</dd>
-              ${data.width ? `<dt>尺寸</dt><dd>${data.width} × ${data.height}</dd>` : ""}
-              <dt>相机参数</dt><dd>${escapeHtml(data.camera || "未检测到")}</dd>
-              <dt>拍摄时间</dt><dd>${escapeHtml(data.date || "未检测到")}</dd>
-            `;
-
-            if (data.exifFound) {
+            renderSelectedPhotos();
+            const okCount = selectedPhotos.filter(
+              item => item.data?.exifFound
+            ).length;
+            if (okCount === selectedPhotos.length) {
               setStatus(
                 statusEl,
                 "ok",
-                `✓ 读取成功：${data.camera ? data.camera : ""}${data.camera && data.date ? " · " : ""}${data.date}`
+                `✓ 已读取 ${okCount} 张照片的 EXIF，可在下方逐张确认/修改相机参数`
               );
             } else {
               setStatus(
                 statusEl,
                 "warn",
-                "⚠ 照片中没有找到 EXIF 信息，请手动填写日期和相机参数"
+                `⚠ ${okCount}/${selectedPhotos.length} 张检测到 EXIF，其余照片请手动填写相机参数`
               );
             }
-            saveBtn.disabled = false;
-          } catch (error) {
-            setStatus(statusEl, "err", "✗ 读取失败：" + error.message);
+            return;
           }
+
+          const item = selectedPhotos[0];
+          if (!item) return;
+          if (!item.data) {
+            setStatus(
+              statusEl,
+              "err",
+              "✗ 读取失败：" + (item.error || "未知错误")
+            );
+            return;
+          }
+          const data = item.data;
+          $("photo-camera").value = item.camera;
+          if (data.date) $("photo-date").value = data.date;
+          else if (!$("photo-date").value) $("photo-date").value = todayIso();
+          $("photo-title").value = "";
+          $("photo-description").value = "";
+          $("photo-title").placeholder =
+            item.file.name.replace(/\.[^.]+$/, "") || "标题";
+
+          infoEl.innerHTML = `
+            <dt>文件名</dt><dd>${escapeHtml(data.filename)}</dd>
+            <dt>大小</dt><dd>${(data.size / 1024).toFixed(0)} KB</dd>
+            ${data.width ? `<dt>尺寸</dt><dd>${data.width} × ${data.height}</dd>` : ""}
+            <dt>相机参数</dt><dd>${escapeHtml(data.camera || "未检测到")}</dd>
+            <dt>拍摄时间</dt><dd>${escapeHtml(data.date || "未检测到")}</dd>
+          `;
+
+          if (data.exifFound) {
+            setStatus(
+              statusEl,
+              "ok",
+              `✓ 读取成功：${data.camera ? data.camera : ""}${data.camera && data.date ? " · " : ""}${data.date}`
+            );
+          } else {
+            setStatus(
+              statusEl,
+              "warn",
+              "⚠ 照片中没有找到 EXIF 信息，请手动填写日期和相机参数"
+            );
+          }
+          renderSelectedPhotos();
         }
 
-        const escapeHtml = value =>
-          String(value ?? "")
-            .replaceAll("&", "&amp;")
-            .replaceAll("<", "&lt;")
-            .replaceAll(">", "&gt;")
-            .replaceAll('"', "&quot;");
-
-        async function savePhoto(overwrite) {
-          if (!photoFile) return;
-          const fd = new FormData();
-          fd.append("photo", photoFile, photoFile.name);
-          fd.append("location", $("photo-location").value.trim());
-          fd.append("date", $("photo-date").value);
-          fd.append("title", $("photo-title").value.trim());
-          fd.append("description", $("photo-description").value.trim());
-          fd.append("camera", $("photo-camera").value.trim());
-          fd.append("overwrite", overwrite ? "true" : "false");
-          const back = $("photo-back").files?.[0];
-          if (back) fd.append("back", back, back.name);
-
+        async function postGallerySave(fd, retry) {
           const res = await fetch("/__admin/gallery/save", {
             method: "POST",
             body: fd,
           });
           const data = await res.json();
-          if (res.status === 409 && !overwrite) {
+          if (res.status === 409 && !retry.overwritten) {
             const ok = window.confirm(
               `${data.error}\n\n要覆盖这张照片和同名 .md 吗？`
             );
-            if (ok) return savePhoto(true);
-            throw new Error("已取消覆盖");
+            if (!ok) throw new Error("已取消覆盖");
+            retry.overwritten = true;
+            return postGallerySave(fd, retry);
           }
           if (!res.ok) throw new Error(data.error || "保存失败");
           return data;
         }
 
+        async function saveSinglePhoto() {
+          const item = selectedPhotos[0];
+          if (!item) throw new Error("请先选择照片");
+          const kind = currentKind();
+          const fd = new FormData();
+          fd.append("photo", item.file, item.file.name);
+          fd.append("location", $("photo-location").value.trim());
+          fd.append("date", $("photo-date").value);
+          fd.append("title", $("photo-title").value.trim());
+          fd.append("series", "");
+          fd.append("kind", kind);
+          fd.append("cover", "false");
+          fd.append("description", $("photo-description").value.trim());
+          fd.append("camera", $("photo-camera").value.trim());
+          fd.append("overwrite", "false");
+          const back = kind === "postcard" ? $("photo-back").files?.[0] : null;
+          if (back) fd.append("back", back, back.name);
+          return postGallerySave(fd, { overwritten: false });
+        }
+
+        async function saveSeriesPhoto(item, index, coverAt) {
+          const fd = new FormData();
+          const isCover = index === coverAt;
+          fd.append("photo", item.file, item.file.name);
+          fd.append("location", $("photo-location").value.trim());
+          fd.append("date", $("photo-date").value);
+          fd.append("title", "");
+          fd.append("series", $("photo-series").value.trim());
+          fd.append("kind", "series");
+          fd.append("cover", isCover ? "true" : "false");
+          fd.append(
+            "description",
+            isCover ? $("photo-description").value.trim() : ""
+          );
+          fd.append("camera", item.camera.trim());
+          fd.append("overwrite", "false");
+          return postGallerySave(fd, { overwritten: false });
+        }
+
         $("photo-form").addEventListener("submit", async e => {
           e.preventDefault();
-          if (!photoFile) {
+          if (!selectedPhotos.length) {
             setStatus($("photo-result"), "err", "请先选择照片");
+            return;
+          }
+          const kind = currentKind();
+          if (kind === "series" && !$("photo-series").value.trim()) {
+            setStatus(
+              $("photo-result"),
+              "err",
+              "组合式照片需要填写主题 / 系列名称"
+            );
             return;
           }
           saveBtn.disabled = true;
           setStatus($("photo-result"), "", "正在保存…");
+          const formatSize = bytes =>
+            bytes >= 1024 * 1024
+              ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+              : `${Math.max(1, Math.round(bytes / 1024))} KB`;
           try {
-            const data = await savePhoto(false);
-            const formatSize = bytes =>
-              bytes >= 1024 * 1024
-                ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
-                : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-            let message = `✓ 保存成功\n${data.file}\n${data.sidecar}`;
+            if (kind === "series") {
+              const coverAt = Math.min(
+                Math.max(coverIndex, 0),
+                selectedPhotos.length - 1
+              );
+              // 先保存非封面，再保存封面，确保封面 .md 最后写入并清理同目录旧主题信息
+              const order = selectedPhotos
+                .map((_, i) => i)
+                .filter(i => i !== coverAt)
+                .concat([coverAt]);
+              const results = [];
+              for (const i of order) {
+                results.push({
+                  index: i,
+                  data: await saveSeriesPhoto(selectedPhotos[i], i, coverAt),
+                });
+              }
+              const coverItem = selectedPhotos[coverAt];
+              const totalSaved = results.reduce(
+                (sum, r) => sum + (r.data.savedSize || 0),
+                0
+              );
+              const totalOriginal = results.reduce(
+                (sum, r) => sum + (r.data.originalSize || 0),
+                0
+              );
+              let message = `✓ 已保存 ${selectedPhotos.length} 张到 ${$("photo-location").value.trim()}/${$("photo-date").value.replaceAll("-", ".")}\n主题：${$("photo-series").value.trim()}\n封面：${coverItem.file.name}`;
+              if (totalOriginal && totalSaved) {
+                message += `\n压缩：${formatSize(totalOriginal)} → ${formatSize(totalSaved)}`;
+              }
+              setStatus($("photo-result"), "ok", message);
+              selectedPhotos.forEach(item => {
+                if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+              });
+              selectedPhotos = [];
+              coverIndex = 0;
+              $("photo-title").value = "";
+              $("photo-description").value = "";
+              $("photo-back").value = "";
+              renderSelectedPhotos();
+              setStatus(statusEl, "", "");
+              loadSeriesList();
+              return;
+            }
+
+            const data = await saveSinglePhoto();
+            let message = `✓ 保存成功\n${data.file}${data.sidecar ? "\n" + data.sidecar : ""}`;
             if (data.originalSize && data.savedSize) {
               message += `\n压缩：${formatSize(data.originalSize)} → ${formatSize(data.savedSize)}`;
             }
             setStatus($("photo-result"), "ok", message);
+            // 保留地点 / 日期 / 类型，方便连续上传
+            selectedPhotos.forEach(item => {
+              if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+            });
+            selectedPhotos = [];
+            coverIndex = 0;
+            photoInput.value = "";
+            $("photo-back").value = "";
+            $("photo-title").value = "";
+            $("photo-description").value = "";
+            previewBox.style.display = "none";
+            previewImg.removeAttribute("src");
+            infoEl.innerHTML = "";
+            renderSelectedPhotos();
+            setStatus(statusEl, "", "");
+            loadSeriesList();
           } catch (error) {
             setStatus($("photo-result"), "err", "✗ " + error.message);
           } finally {
-            saveBtn.disabled = false;
+            saveBtn.disabled = selectedPhotos.length === 0;
           }
         });
 
@@ -709,7 +1111,25 @@
           }
         });
 
+        async function loadSeriesList() {
+          try {
+            const res = await fetch("/__admin/gallery/series");
+            const data = await res.json();
+            if (!res.ok) return;
+            const list = $("series-list");
+            list.innerHTML = "";
+            for (const name of data.series || []) {
+              const option = document.createElement("option");
+              option.value = name;
+              list.appendChild(option);
+            }
+          } catch {
+            // 忽略，主题输入仍可手动填写
+          }
+        }
+
         $("photo-date").value = todayIso();
+        loadSeriesList();
         resetPostForm();
       })();
     </script>

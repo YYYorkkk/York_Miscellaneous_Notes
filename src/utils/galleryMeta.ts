@@ -28,26 +28,47 @@ const CAMERA_MODEL_NAMES: Record<string, string> = {
   "ILCE-9M3": "A9 III",
 };
 
-export function formatCamera(exif: ExifData | undefined): string | undefined {
-  if (!exif) return undefined;
-  const parts: string[] = [];
+export type CameraInfo = {
+  /** 相机型号，如 Sony A7C II */
+  body?: string;
+  /** 镜头型号，如 E 28-200mm F2.8-5.6 A071 */
+  lens?: string;
+  /** 拍摄参数，如 28mm · f/5.0 · 1/125s · ISO 100 */
+  exposure?: string;
+  /** 完整相机信息（body · lens · exposure） */
+  camera?: string;
+};
 
+function formatCameraBody(exif: ExifData): string | undefined {
   const make = typeof exif.Make === "string" ? exif.Make.trim() : "";
   const model = typeof exif.Model === "string" ? exif.Model.trim() : "";
-  if (model) {
-    const brand = make
-      ? make.charAt(0).toUpperCase() + make.slice(1).toLowerCase()
-      : "";
-    const mapped = CAMERA_MODEL_NAMES[model];
-    if (mapped) {
-      parts.push(brand ? `${brand} ${mapped}` : mapped);
-    } else if (brand && !model.toLowerCase().startsWith(brand.toLowerCase())) {
-      parts.push(`${brand} ${model}`);
-    } else {
-      parts.push(model);
-    }
+  if (!model) return undefined;
+  const brand = make
+    ? make.charAt(0).toUpperCase() + make.slice(1).toLowerCase()
+    : "";
+  const mapped = CAMERA_MODEL_NAMES[model];
+  if (mapped) return brand ? `${brand} ${mapped}` : mapped;
+  if (brand && !model.toLowerCase().startsWith(brand.toLowerCase())) {
+    return `${brand} ${model}`;
   }
+  return model;
+}
 
+function formatLens(exif: ExifData): string | undefined {
+  const raw =
+    typeof exif.LensModel === "string"
+      ? exif.LensModel.trim()
+      : typeof exif.Lens === "string"
+        ? exif.Lens.trim()
+        : "";
+  if (!raw || /^[-—]+$/.test(raw) || raw.toLowerCase() === "unknown") {
+    return undefined;
+  }
+  return raw;
+}
+
+function formatExposure(exif: ExifData): string | undefined {
+  const parts: string[] = [];
   if (typeof exif.FocalLength === "number") {
     parts.push(`${Math.round(exif.FocalLength)}mm`);
   }
@@ -63,8 +84,21 @@ export function formatCamera(exif: ExifData | undefined): string | undefined {
   if (typeof exif.ISO === "number") {
     parts.push(`ISO ${exif.ISO}`);
   }
-
   return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
+export function getCameraInfo(exif: ExifData | undefined): CameraInfo {
+  if (!exif) return {};
+  const body = formatCameraBody(exif);
+  const lens = formatLens(exif);
+  const exposure = formatExposure(exif);
+  const camera =
+    [body, lens, exposure].filter(Boolean).join(" · ") || undefined;
+  return { body, lens, exposure, camera };
+}
+
+export function formatCamera(exif: ExifData | undefined): string | undefined {
+  return getCameraInfo(exif).camera;
 }
 
 export function normalizeDate(value: string): string | undefined {

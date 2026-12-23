@@ -220,8 +220,16 @@ async function handleGallerySave(
 
   const title = String(form.get("title") ?? "").trim();
   const description = String(form.get("description") ?? "").trim();
+  const series = String(form.get("series") ?? "")
+    .replace(/\r?\n/g, " ")
+    .trim();
   const cameraOverride = String(form.get("camera") ?? "").trim();
   const overwrite = String(form.get("overwrite") ?? "") === "true";
+  const cover = String(form.get("cover") ?? "") === "true";
+  const kind = String(form.get("kind") ?? "single").trim();
+  if (cover && !series) {
+    throw new AdminHttpError(400, "只有组合式照片（填写主题）才能设为封面");
+  }
 
   const dateDir = path.join(
     root,
@@ -286,23 +294,50 @@ async function handleGallerySave(
     detectedCamera = "";
   }
 
-  const frontmatter: Record<string, string> = {
-    title: title || stem,
-    description,
-  };
+  // 主题信息只写在封面的 .md 里；同目录其他照片不用写系列字段
+  const frontmatter: Record<string, string | boolean> = {};
+  if (kind === "series") {
+    if (!series) {
+      throw new AdminHttpError(400, "组合式照片需要填写主题 / 系列名称");
+    }
+    if (cover) {
+      frontmatter.series = series;
+      if (description) frontmatter.seriesDescription = description;
+      frontmatter.cover = true;
+    } else {
+      if (title) frontmatter.title = title;
+      if (description) frontmatter.description = description;
+    }
+  } else {
+    frontmatter.title = title || stem;
+    frontmatter.description = description;
+  }
   if (cameraOverride && cameraOverride !== detectedCamera) {
     frontmatter.camera = cameraOverride;
   }
-  await writeFile(
-    sidecarPath,
-    `---\n${stringifyYaml(frontmatter).trimEnd()}\n---\n`,
-    "utf8"
-  );
+
+  const hasContent = Object.keys(frontmatter).length > 0;
+  if (hasContent) {
+    await writeFile(
+      sidecarPath,
+      `---\n${stringifyYaml(frontmatter).trimEnd()}\n---\n`,
+      "utf8"
+    );
+  } else {
+    await rm(sidecarPath, { force: true });
+  }
+
+  // 同一目录只有一个封面：清理同目录其他 .md 里的主题字段
+  if (kind === "series" && cover) {
+    await clearOtherSeriesMeta(dateDir, sidecarPath);
+  }
 
   sendJson(res, 200, {
     ok: true,
     file: path.relative(root, photoPath).replaceAll("\\", "/"),
-    sidecar: path.relative(root, sidecarPath).replaceAll("\\", "/"),
+    sidecar: hasContent
+      ? path.relative(root, sidecarPath).replaceAll("\\", "/")
+      : undefined,
     back: backPath
       ? path.relative(root, backPath).replaceAll("\\", "/")
       : undefined,
@@ -310,7 +345,74 @@ async function handleGallerySave(
     savedSize: photoBuffer.byteLength,
     backOriginalSize: originalBackSize,
     backSavedSize: backSize,
+    series: kind === "series" && cover ? series : undefined,
+    cover: kind === "series" && cover ? true : undefined,
+    kind: kind || undefined,
   });
+}
+
+async function clearOtherSeriesMeta(
+  dir: string,
+  keepPath: string
+): Promise<void> {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (!entry.isFile() || !/\.md$/i.test(entry.name)) continue;
+    if (path.resolve(full) === path.resolve(keepPath)) continue;
+    const raw = await readFile(full, "utf8");
+    const { data, body } = splitFrontmatter(raw);
+    if (
+      data.series === undefined &&
+      data.seriesDescription === undefined &&
+      data.cover === undefined
+    ) {
+      continue;
+    }
+    delete data.series;
+    delete data.seriesDescription;
+    delete data.cover;
+    if (Object.keys(data).length === 0 && body.trim() === "") {
+      await rm(full, { force: true });
+      continue;
+    }
+    const next =
+      Object.keys(data).length > 0
+        ? `---\n${stringifyYaml(data).trimEnd()}\n---\n${body}`
+        : body;
+    await writeFile(full, next, "utf8");
+  }
+}
+
+async function listGallerySeries(root: string): Promise<string[]> {
+  const galleryRoot = path.join(root, "src", "content", "gallery");
+  const seriesSet = new Set<string>();
+  const walk = async (dir: string) => {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (/\.md$/i.test(entry.name)) {
+        const parsed = splitFrontmatter(await readFile(full, "utf8")).data;
+        if (typeof parsed.series === "string" && parsed.series.trim()) {
+          seriesSet.add(parsed.series.trim());
+        }
+      }
+    }
+  };
+  await walk(galleryRoot);
+  return [...seriesSet].sort((a, b) => a.localeCompare(b));
 }
 
 type PostSummary = {
@@ -602,6 +704,10 @@ async function handleRequest(
   }
   if (pathname === "/__admin/gallery/save" && method === "POST") {
     return handleGallerySave(req, pathname, res, root);
+  }
+  if (pathname === "/__admin/gallery/series" && method === "GET") {
+    sendJson(res, 200, { ok: true, series: await listGallerySeries(root) });
+    return;
   }
   if (pathname === "/__admin/posts" && method === "GET") {
     return handlePostsList(res, root);

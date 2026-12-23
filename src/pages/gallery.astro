@@ -9,27 +9,32 @@ import { getGalleryItems } from "@/data/gallery";
 import config from "@/config";
 
 const galleryCards = await Promise.all(
-  [...(await getGalleryItems())].reverse().map(async item => ({
-    ...item,
-    largeSrc: (
-      await getImage({
-        src: item.src,
-        width: Math.min(1600, item.src.width),
-        format: "webp",
-        quality: 80,
-      })
-    ).src,
-    largeBackSrc: item.backSrc
-      ? (
+  [...(await getGalleryItems())].reverse().map(async item => {
+    const photos = await Promise.all(
+      item.photos.map(async photo => ({
+        ...photo,
+        largeSrc: (
           await getImage({
-            src: item.backSrc,
-            width: Math.min(1600, item.backSrc.width),
+            src: photo.src,
+            width: Math.min(1600, photo.src.width),
             format: "webp",
             quality: 80,
           })
-        ).src
-      : undefined,
-  }))
+        ).src,
+        largeBackSrc: photo.backSrc
+          ? (
+              await getImage({
+                src: photo.backSrc,
+                width: Math.min(1600, photo.backSrc.width),
+                format: "webp",
+                quality: 80,
+              })
+            ).src
+          : undefined,
+      }))
+    );
+    return { ...item, photos };
+  })
 );
 ---
 
@@ -59,33 +64,78 @@ const galleryCards = await Promise.all(
       {
         galleryCards.map(item => (
           <figure
-            class="gallery-card group border-border/80 hover:border-accent cursor-pointer border p-3 transition-colors"
+            class:list={[
+              "gallery-card group border-border/80 hover:border-accent cursor-pointer border p-3 transition-colors",
+              { "is-series": item.photos.length > 1 },
+            ]}
             data-date={item.date}
-            data-src={item.largeSrc}
-            data-back-src={item.largeBackSrc ?? ""}
             data-title={item.title}
-            data-meta={`${item.location}${item.date ? ` · ${item.date}` : ""}${item.camera ? ` · ${item.camera}` : ""}`}
+            data-location={item.location}
             data-desc={item.description}
+            data-photos={JSON.stringify(
+              item.photos.map(photo => ({
+                src: photo.largeSrc,
+                back: photo.largeBackSrc ?? "",
+                title: photo.title,
+                desc: photo.description,
+                date: photo.date || item.date,
+                camera: photo.camera ?? "",
+                cameraBody: photo.cameraBody ?? "",
+                lens: photo.lens ?? "",
+              }))
+            )}
           >
-            <div class="border-border/60 bg-muted/20 relative aspect-[4/3] overflow-hidden border">
-              <Image
-                src={item.src}
-                alt={item.title}
-                loading="lazy"
-                widths={[480, 960]}
-                sizes="(max-width: 640px) 100vw, 50vw"
-                format="webp"
-                quality={80}
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-              <span class="bg-background/85 border-border/80 absolute top-2 left-2 border px-1.5 py-0.5 text-[10px] tracking-widest">
-                NO.{String(item.no).padStart(2, "0")}
-              </span>
-              {item.backSrc && (
-                <span class="bg-background/85 border-accent/60 text-accent absolute top-2 right-2 border px-1.5 py-0.5 text-[10px] tracking-wider">
-                  POSTCARD ↻
-                </span>
+            <div class="relative aspect-[4/3]">
+              {item.photos.length > 1 && (
+                <>
+                  <span class="deck-shadow deck-shadow-2" aria-hidden="true" />
+                  <span class="deck-shadow deck-shadow-1" aria-hidden="true" />
+                </>
               )}
+              <div class="border-border/60 bg-muted/20 relative z-10 h-full w-full overflow-hidden border">
+                {item.photos.length > 1 ? (
+                  <div class="series-deck relative h-full w-full">
+                    {item.photos.map((photo, index) => (
+                      <Image
+                        src={photo.src}
+                        alt={item.title}
+                        loading="lazy"
+                        widths={[480, 960]}
+                        sizes="(max-width: 640px) 100vw, 50vw"
+                        format="webp"
+                        quality={80}
+                        class:list={[
+                          "series-slide absolute inset-0 h-full w-full object-cover",
+                          { "is-active": index === 0 },
+                        ]}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <Image
+                    src={item.cover.src}
+                    alt={item.title}
+                    loading="lazy"
+                    widths={[480, 960]}
+                    sizes="(max-width: 640px) 100vw, 50vw"
+                    format="webp"
+                    quality={80}
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                )}
+                <span class="bg-background/85 border-border/80 absolute top-2 left-2 border px-1.5 py-0.5 text-[10px] tracking-widest">
+                  NO.{String(item.no).padStart(2, "0")}
+                </span>
+                {item.photos.length > 1 ? (
+                  <span class="bg-background/90 border-accent/70 text-accent absolute top-2 right-2 border px-1.5 py-0.5 text-[10px] tracking-wider">
+                    抽牌 × {item.photos.length}
+                  </span>
+                ) : item.cover.backSrc ? (
+                  <span class="bg-background/85 border-accent/60 text-accent absolute top-2 right-2 border px-1.5 py-0.5 text-[10px] tracking-wider">
+                    POSTCARD ↻
+                  </span>
+                ) : null}
+              </div>
             </div>
             <figcaption class="mt-3">
               <div class="flex items-baseline justify-between gap-2">
@@ -99,10 +149,26 @@ const galleryCards = await Promise.all(
               <p class="mt-1 text-xs leading-relaxed opacity-85">
                 {item.description}
               </p>
-              {item.camera && (
-                <div class="border-border/50 text-muted-foreground mt-2 border-t border-dashed pt-2 text-[11px]">
-                  {item.camera}
+              {item.photos.length > 1 ? (
+                <div class="border-border/50 text-muted-foreground mt-2 space-y-1 border-t border-dashed pt-2 text-[11px]">
+                  {(item.cameraBody || item.lens) && (
+                    <div>
+                      {[item.cameraBody, item.lens].filter(Boolean).join(" · ")}
+                    </div>
+                  )}
+                  <div>内含 {item.photos.length} 张照片 · 点击抽牌翻看</div>
                 </div>
+              ) : (
+                ([item.cameraBody, item.cover.exposure]
+                  .filter(Boolean)
+                  .join(" · ") ||
+                  item.camera) && (
+                  <div class="border-border/50 text-muted-foreground mt-2 border-t border-dashed pt-2 text-[11px]">
+                    {[item.cameraBody, item.cover.exposure]
+                      .filter(Boolean)
+                      .join(" · ") || item.camera}
+                  </div>
+                )
               )}
             </figcaption>
           </figure>
@@ -119,7 +185,7 @@ const galleryCards = await Promise.all(
   </Main>
   <Footer />
 
-  <!-- 全屏灯箱 Lightbox（支持明信片 3D 正反翻转） -->
+  <!-- 全屏灯箱 Lightbox（支持抽牌翻看同主题多张照片与明信片 3D 翻转） -->
   <div
     id="gallery-lightbox"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
@@ -134,6 +200,9 @@ const galleryCards = await Promise.all(
           正面 · 摄影作品
         </span>
         <div class="flex items-center gap-2">
+          <span
+            id="lightbox-counter"
+            class="text-muted-foreground hidden text-xs tabular-nums"></span>
           <button
             id="lightbox-flip"
             type="button"
@@ -152,85 +221,316 @@ const galleryCards = await Promise.all(
       </div>
 
       <div
-        class="postcard-scene flex w-full items-center justify-center overflow-hidden"
+        class="postcard-scene relative flex w-full items-center justify-center overflow-hidden"
       >
-        <div
-          id="postcard-card"
-          class="postcard-inner relative flex items-center justify-center"
+        <button
+          id="lightbox-prev"
+          type="button"
+          aria-label="上一张"
+          class="border-border/80 bg-background/85 hover:border-accent hover:text-accent absolute left-0 z-20 hidden border px-2.5 py-2 text-base leading-none transition-colors"
         >
-          <img
-            id="lightbox-img"
-            src=""
-            alt=""
-            class="postcard-face max-h-[64vh] w-auto object-contain"
-          />
-          <img
-            id="lightbox-back-img"
-            src=""
-            alt="明信片背面"
-            class="postcard-face postcard-back absolute inset-0 m-auto max-h-[64vh] max-w-full object-contain"
-          />
+          ‹
+        </button>
+
+        <div
+          id="deck-stage"
+          class="deck-stage relative flex min-h-[260px] w-full items-center justify-center"
+        >
+          <div id="single-card" class="flex items-center justify-center">
+            <div
+              id="postcard-card"
+              class="postcard-inner relative z-10 flex items-center justify-center"
+            >
+              <img
+                id="lightbox-img"
+                src=""
+                alt=""
+                class="postcard-face max-h-[64vh] w-auto object-contain"
+              />
+              <img
+                id="lightbox-back-img"
+                src=""
+                alt="明信片背面"
+                class="postcard-face postcard-back absolute inset-0 m-auto max-h-[64vh] max-w-full object-contain"
+              />
+            </div>
+          </div>
+          <div id="fan-stage" class="fan-stage hidden"></div>
         </div>
+
+        <button
+          id="lightbox-next"
+          type="button"
+          aria-label="下一张"
+          class="border-border/80 bg-background/85 hover:border-accent hover:text-accent absolute right-0 z-20 hidden border px-2.5 py-2 text-base leading-none transition-colors"
+        >
+          ›
+        </button>
       </div>
 
       <div class="border-border/70 mt-4 border-t border-dashed pt-3">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="lightbox-title" class="text-base font-semibold"></h3>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <span
+              id="lightbox-series"
+              class="text-muted-foreground hidden text-xs"></span>
+            <h3 id="lightbox-title" class="text-base font-semibold"></h3>
+          </div>
           <span id="lightbox-meta" class="text-muted-foreground text-xs"></span>
         </div>
         <p id="lightbox-desc" class="mt-1 text-sm opacity-90"></p>
+        <div
+          id="lightbox-dots"
+          class="mt-3 hidden flex-wrap items-center gap-1.5"
+        >
+        </div>
       </div>
     </div>
   </div>
 </Layout>
 
 <style>
-  .postcard-scene {
-    perspective: 1400px;
-  }
-  .postcard-inner {
+  :global(.postcard-inner) {
     transform-style: preserve-3d;
     transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
   }
-  .postcard-inner.is-flipped {
+  :global(.postcard-inner.is-swapping) {
+    transition: none;
+  }
+  :global(.postcard-inner.is-flipped) {
     transform: rotateY(180deg);
   }
-  .postcard-face {
+  :global(.postcard-face) {
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
   }
-  .postcard-back {
+  :global(.postcard-back) {
     transform: rotateY(180deg);
+  }
+  .deck-stage {
+    perspective: 1400px;
+  }
+  .fan-stage {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: clamp(260px, 52vh, 500px);
+  }
+  :global(.fan-stage) {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: clamp(260px, 52vh, 500px);
+  }
+  :global(.fan-card) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(46%, 390px);
+    aspect-ratio: 4 / 3;
+    translate: -50% -50%;
+    border: 1px solid var(--color-border);
+    background: var(--color-background);
+    padding: 6px;
+    box-shadow: 0 6px 22px rgb(0 0 0 / 0.14);
+    overflow: hidden;
+    will-change: transform, opacity;
+  }
+  :global(.fan-card img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  :global(.fan-card.fan-center img) {
+    object-fit: contain;
+  }
+  :global(.fan-card.fan-center .postcard-inner) {
+    width: 100%;
+    height: 100%;
+  }
+  :global(.fan-card.fan-center .postcard-face) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  :global(.fan-card.fan-center .postcard-back),
+  :global(.fan-card.fan-center .postcard-front) {
+    position: absolute;
+    inset: 0;
+  }
+  :global(.fan-card.fan-left),
+  :global(.fan-card.fan-right) {
+    cursor: pointer;
+  }
+  :global(.series-slide) {
+    opacity: 0;
+    transform: scale(1.04);
+    transition:
+      opacity 0.55s ease,
+      transform 0.7s ease;
+  }
+  :global(.series-slide.is-active) {
+    opacity: 1;
+    transform: scale(1);
+  }
+  :global(.deck-shadow) {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-background);
+    pointer-events: none;
+  }
+  :global(.deck-shadow-1) {
+    transform: translate(4px, 4px) rotate(0.8deg);
+    opacity: 0.8;
+  }
+  :global(.deck-shadow-2) {
+    transform: translate(8px, 8px) rotate(1.6deg);
+    opacity: 0.5;
   }
 </style>
 
 <script>
+  type LightboxPhoto = {
+    src: string;
+    back: string;
+    title: string;
+    desc: string;
+    date: string;
+    camera: string;
+    cameraBody?: string;
+    lens?: string;
+  };
+
+  type LightboxSeries = {
+    title: string;
+    location: string;
+    date: string;
+    desc: string;
+    photos: LightboxPhoto[];
+  };
+
+  type FanPos = "left" | "center" | "right";
+  type FanTransform = {
+    x: string;
+    rot: number;
+    scale: number;
+    opacity: number;
+    z: number;
+  };
+
+  const FAN_POS: Record<FanPos, FanTransform> = {
+    left: { x: "-72%", rot: -10, scale: 0.74, opacity: 0.68, z: 10 },
+    center: { x: "0%", rot: 0, scale: 1, opacity: 1, z: 30 },
+    right: { x: "72%", rot: 10, scale: 0.74, opacity: 0.68, z: 10 },
+  };
+  const FAN_ENTER_RIGHT: FanTransform = {
+    x: "108%",
+    rot: 17,
+    scale: 0.55,
+    opacity: 0,
+    z: 5,
+  };
+  const FAN_ENTER_LEFT: FanTransform = {
+    x: "-108%",
+    rot: -17,
+    scale: 0.55,
+    opacity: 0,
+    z: 5,
+  };
+
+  const fanTransform = (pos: FanTransform) =>
+    `translateX(${pos.x}) rotate(${pos.rot}deg) scale(${pos.scale})`;
+
+  function initSeriesHover(): void {
+    document.querySelectorAll<HTMLElement>(".series-deck").forEach(deck => {
+      if (deck.dataset.bound === "true") return;
+      deck.dataset.bound = "true";
+
+      const slides = Array.from(
+        deck.querySelectorAll<HTMLElement>(".series-slide")
+      );
+      if (slides.length < 2) return;
+
+      const card = deck.closest<HTMLElement>(".gallery-card");
+      let timer: number | undefined;
+
+      const setActive = (index: number) => {
+        slides.forEach((slide, i) =>
+          slide.classList.toggle("is-active", i === index)
+        );
+      };
+
+      const stop = () => {
+        if (timer !== undefined) {
+          window.clearInterval(timer);
+          timer = undefined;
+        }
+        // 离开时回到封面（第一张）
+        setActive(0);
+      };
+
+      const start = () => {
+        stop();
+        let current = 0;
+        timer = window.setInterval(() => {
+          current = (current + 1) % slides.length;
+          setActive(current);
+        }, 1000);
+      };
+
+      card?.addEventListener("mouseenter", start);
+      card?.addEventListener("mouseleave", stop);
+    });
+  }
+
   function initLightbox() {
+    initSeriesHover();
     const lightbox = document.getElementById("gallery-lightbox");
-    if (lightbox?.dataset.bound === "true") return;
-    if (lightbox) lightbox.dataset.bound = "true";
+    if (!lightbox || lightbox.dataset.bound === "true") return;
+    lightbox.dataset.bound = "true";
+
     const cardEl = document.getElementById("postcard-card");
+    const stageEl = document.getElementById("deck-stage");
+    const singleCardEl = document.getElementById("single-card");
+    const fanStage = document.getElementById("fan-stage");
     const imgEl = document.getElementById(
       "lightbox-img"
     ) as HTMLImageElement | null;
     const backImgEl = document.getElementById(
       "lightbox-back-img"
     ) as HTMLImageElement | null;
-    const flipBtn = document.getElementById("lightbox-flip");
+    const flipBtn = document.getElementById(
+      "lightbox-flip"
+    ) as HTMLButtonElement | null;
+    const prevBtn = document.getElementById(
+      "lightbox-prev"
+    ) as HTMLButtonElement | null;
+    const nextBtn = document.getElementById(
+      "lightbox-next"
+    ) as HTMLButtonElement | null;
     const sideBadge = document.getElementById("lightbox-side-badge");
+    const counterEl = document.getElementById("lightbox-counter");
+    const seriesEl = document.getElementById("lightbox-series");
     const titleEl = document.getElementById("lightbox-title");
     const metaEl = document.getElementById("lightbox-meta");
     const descEl = document.getElementById("lightbox-desc");
+    const dotsEl = document.getElementById("lightbox-dots");
     const closeBtn = document.getElementById("lightbox-close");
     const gridEl = document.getElementById("gallery-grid");
     const sortBtn = document.getElementById("gallery-sort-btn");
     const paginationEl = document.getElementById("gallery-pagination");
 
+    // ---------- 网格排序与分页 ----------
     if (gridEl) {
       const PAGE_SIZE = 8;
       let newestFirst = true;
       let currentPage = 1;
-      let cards = Array.from(
+      const cards = Array.from(
         gridEl.querySelectorAll<HTMLElement>(".gallery-card")
       );
       const totalPages = () => Math.max(1, Math.ceil(cards.length / PAGE_SIZE));
@@ -327,37 +627,56 @@ const galleryCards = await Promise.all(
     }
 
     if (
-      !lightbox ||
       !cardEl ||
+      !stageEl ||
+      !singleCardEl ||
+      !fanStage ||
       !imgEl ||
       !backImgEl ||
       !flipBtn ||
+      !prevBtn ||
+      !nextBtn ||
       !sideBadge ||
+      !counterEl ||
+      !seriesEl ||
       !titleEl ||
       !metaEl ||
       !descEl ||
+      !dotsEl ||
       !closeBtn
     )
       return;
 
+    let activeSeries: LightboxSeries | null = null;
+    let photoIndex = 0;
     let hasBack = false;
     let isFlipped = false;
+    let isSwapping = false;
+    let swiped = false;
+    let centerInner: HTMLElement | null = null;
+
+    const wrapIndex = (index: number) => {
+      const count = activeSeries?.photos.length ?? 1;
+      return ((index % count) + count) % count;
+    };
 
     const updateFlipUI = () => {
-      cardEl.classList.toggle("is-flipped", isFlipped);
       if (hasBack) {
         flipBtn.textContent = isFlipped ? "↻ 翻回正面" : "↻ 翻看明信片背面";
         sideBadge.textContent = isFlipped
           ? "背面 · 明信片设计（点击图片可翻回）"
           : "正面 · 摄影作品（点击图片可翻面）";
       } else {
+        flipBtn.textContent = "↻ 翻看明信片背面";
         sideBadge.textContent = "摄影作品";
       }
     };
 
     const toggleFlip = () => {
-      if (!hasBack) return;
+      if (!hasBack || !activeSeries) return;
       isFlipped = !isFlipped;
+      const target = activeSeries.photos.length > 1 ? centerInner : cardEl;
+      if (target) target.classList.toggle("is-flipped", isFlipped);
       updateFlipUI();
     };
 
@@ -365,40 +684,324 @@ const galleryCards = await Promise.all(
       lightbox.classList.add("hidden");
       lightbox.classList.remove("flex");
       isFlipped = false;
+      cardEl.classList.remove("is-flipped", "is-swapping");
+      centerInner?.classList.remove("is-flipped");
+      isSwapping = false;
+      activeSeries = null;
+    };
+
+    const updateDots = () => {
+      const dots = Array.from(dotsEl.children) as HTMLElement[];
+      dots.forEach((dot, index) => {
+        const active = index === photoIndex;
+        dot.className = [
+          "h-2 cursor-pointer border transition-all duration-200",
+          active
+            ? "border-accent bg-accent w-5"
+            : "border-border bg-background hover:border-accent w-2",
+        ].join(" ");
+      });
+    };
+
+    const renderDots = () => {
+      dotsEl.innerHTML = "";
+      if (!activeSeries) return;
+      const multi = activeSeries.photos.length > 1;
+      dotsEl.classList.toggle("hidden", !multi);
+      dotsEl.classList.toggle("flex", multi);
+      if (!multi) return;
+      activeSeries.photos.forEach((_, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.setAttribute("aria-label", `第 ${index + 1} 张`);
+        dot.addEventListener("click", () => {
+          if (index === photoIndex) return;
+          goTo(index);
+        });
+        dotsEl.appendChild(dot);
+      });
+      updateDots();
+    };
+
+    const updateInfo = () => {
+      if (!activeSeries) return;
+      const photo = activeSeries.photos[photoIndex];
+      const multi = activeSeries.photos.length > 1;
+
+      hasBack = Boolean(photo.back);
+      flipBtn.classList.toggle("hidden", !hasBack);
+
+      seriesEl.classList.toggle("hidden", !multi);
+      seriesEl.textContent = multi ? activeSeries.title : "";
+      const photoTitle = multi ? photo.title : activeSeries.title;
+      titleEl.textContent = photoTitle;
+      titleEl.classList.toggle("hidden", !photoTitle);
+
+      const date = photo.date || activeSeries.date;
+      metaEl.textContent = [activeSeries.location, date, photo.camera]
+        .filter(Boolean)
+        .join(" · ");
+      descEl.textContent = photo.desc || activeSeries.desc;
+
+      counterEl.classList.toggle("hidden", !multi);
+      counterEl.textContent = multi
+        ? `${photoIndex + 1} / ${activeSeries.photos.length}`
+        : "";
+
+      prevBtn.classList.toggle("hidden", !multi);
+      nextBtn.classList.toggle("hidden", !multi);
+
+      updateFlipUI();
+      updateDots();
+    };
+
+    const renderSingle = () => {
+      if (!activeSeries) return;
+      const photo = activeSeries.photos[0];
+      singleCardEl.classList.remove("hidden");
+      singleCardEl.classList.add("flex");
+      fanStage.classList.add("hidden");
+      fanStage.classList.remove("flex");
+      fanStage.innerHTML = "";
+
+      imgEl.src = photo.src;
+      imgEl.alt = photo.title || activeSeries.title;
+      backImgEl.src = photo.back;
+      backImgEl.classList.toggle("hidden", !photo.back);
+      cardEl.classList.toggle("cursor-pointer", Boolean(photo.back));
+      centerInner = cardEl;
+      isFlipped = false;
       cardEl.classList.remove("is-flipped");
+      updateInfo();
+    };
+
+    const renderFan = (direction?: 1 | -1) => {
+      if (!activeSeries) return;
+      singleCardEl.classList.add("hidden");
+      singleCardEl.classList.remove("flex");
+      fanStage.classList.remove("hidden");
+      fanStage.classList.add("flex");
+
+      // 让即将离开的侧牌滑出扇面，增强轮盘感
+      const exitSelector =
+        direction && direction > 0 ? ".fan-left" : ".fan-right";
+      const exiting = direction
+        ? fanStage.querySelector<HTMLElement>(exitSelector)
+        : null;
+      let exitClone: HTMLElement | null = null;
+      if (exiting) {
+        exitClone = exiting.cloneNode(true) as HTMLElement;
+        exitClone.style.pointerEvents = "none";
+        exitClone.style.zIndex = "5";
+      }
+      fanStage.innerHTML = "";
+
+      if (exitClone && direction) {
+        const fromPos = direction > 0 ? FAN_POS.left : FAN_POS.right;
+        const toPos = direction > 0 ? FAN_ENTER_LEFT : FAN_ENTER_RIGHT;
+        fanStage.appendChild(exitClone);
+        const anim = exitClone.animate(
+          [
+            { transform: fanTransform(fromPos), opacity: fromPos.opacity },
+            { transform: fanTransform(toPos), opacity: 0 },
+          ],
+          { duration: 380, easing: "cubic-bezier(.4,0,.6,1)" }
+        );
+        anim.finished.finally(() => exitClone?.remove()).catch(() => {});
+      }
+
+      const positions: FanPos[] = ["left", "center", "right"];
+      const indexFor: Record<FanPos, number> = {
+        left: wrapIndex(photoIndex - 1),
+        center: photoIndex,
+        right: wrapIndex(photoIndex + 1),
+      };
+
+      centerInner = null;
+      isFlipped = false;
+
+      for (const pos of positions) {
+        const photo = activeSeries.photos[indexFor[pos]];
+        const card = document.createElement("div");
+        card.className = `fan-card fan-${pos}`;
+        const finalPos = FAN_POS[pos];
+        card.style.transform = fanTransform(finalPos);
+        card.style.opacity = String(finalPos.opacity);
+        card.style.zIndex = String(finalPos.z);
+
+        if (pos === "center") {
+          const inner = document.createElement("div");
+          inner.className = "postcard-inner";
+          const front = document.createElement("img");
+          front.className = "postcard-face postcard-front";
+          front.src = photo.src;
+          front.alt = photo.title || activeSeries.title;
+          inner.appendChild(front);
+          if (photo.back) {
+            const back = document.createElement("img");
+            back.className = "postcard-face postcard-back";
+            back.src = photo.back;
+            back.alt = "明信片背面";
+            inner.appendChild(back);
+          }
+          card.appendChild(inner);
+          centerInner = inner;
+        } else {
+          const img = document.createElement("img");
+          img.src = photo.src;
+          img.alt = photo.title || activeSeries.title;
+          card.appendChild(img);
+        }
+
+        card.addEventListener("click", event => {
+          event.stopPropagation();
+          if (swiped) return;
+          if (pos === "left") step(-1);
+          else if (pos === "right") step(1);
+          else toggleFlip();
+        });
+
+        if (direction) {
+          let startPos = finalPos;
+          if (direction > 0) {
+            if (pos === "center") startPos = FAN_POS.right;
+            else if (pos === "left") startPos = FAN_POS.center;
+            else startPos = FAN_ENTER_RIGHT;
+          } else {
+            if (pos === "center") startPos = FAN_POS.left;
+            else if (pos === "right") startPos = FAN_POS.center;
+            else startPos = FAN_ENTER_LEFT;
+          }
+          card.animate(
+            [
+              { transform: fanTransform(startPos), opacity: startPos.opacity },
+              { transform: fanTransform(finalPos), opacity: finalPos.opacity },
+            ],
+            { duration: 460, easing: "cubic-bezier(.22,.85,.28,1)" }
+          );
+        }
+
+        fanStage.appendChild(card);
+      }
+      updateInfo();
+    };
+
+    const renderCurrent = (direction?: 1 | -1) => {
+      if (!activeSeries) return;
+      if (activeSeries.photos.length > 1) renderFan(direction);
+      else renderSingle();
+    };
+
+    const goTo = (index: number, direction?: 1 | -1) => {
+      if (!activeSeries || isSwapping) return;
+      const count = activeSeries.photos.length;
+      if (count <= 1) return;
+      const target = ((index % count) + count) % count;
+      if (target === photoIndex) return;
+      const dir = direction ?? (target > photoIndex ? 1 : -1);
+      isSwapping = true;
+      photoIndex = target;
+      renderCurrent(dir);
+      window.setTimeout(() => {
+        isSwapping = false;
+      }, 470);
+    };
+
+    const step = (delta: number) => {
+      if (!activeSeries || activeSeries.photos.length <= 1) return;
+      goTo(photoIndex + delta, delta > 0 ? 1 : -1);
     };
 
     document.querySelectorAll<HTMLElement>(".gallery-card").forEach(card => {
       card.addEventListener("click", () => {
-        const backSrc = card.dataset.backSrc ?? "";
-        hasBack = Boolean(backSrc);
+        let photos: LightboxPhoto[] = [];
+        try {
+          photos = JSON.parse(card.dataset.photos ?? "[]") as LightboxPhoto[];
+        } catch {
+          return;
+        }
+        if (photos.length === 0) return;
+
+        activeSeries = {
+          title: card.dataset.title ?? "",
+          location: card.dataset.location ?? "",
+          date: card.dataset.date ?? "",
+          desc: card.dataset.desc ?? "",
+          photos,
+        };
+        photoIndex = 0;
         isFlipped = false;
-
-        imgEl.src = card.dataset.src ?? "";
-        imgEl.alt = card.dataset.title ?? "";
-        backImgEl.src = backSrc;
-        backImgEl.classList.toggle("hidden", !hasBack);
-        flipBtn.classList.toggle("hidden", !hasBack);
-        cardEl.classList.toggle("cursor-pointer", hasBack);
-
-        titleEl.textContent = card.dataset.title ?? "";
-        metaEl.textContent = card.dataset.meta ?? "";
-        descEl.textContent = card.dataset.desc ?? "";
-
-        updateFlipUI();
+        isSwapping = false;
+        cardEl.classList.remove("is-flipped", "is-swapping");
+        renderDots();
+        renderCurrent();
         lightbox.classList.remove("hidden");
         lightbox.classList.add("flex");
+
+        if (photos.length > 1) {
+          fanStage.animate(
+            [
+              { opacity: 0, transform: "scale(0.92)" },
+              { opacity: 1, transform: "scale(1)" },
+            ],
+            { duration: 340, easing: "cubic-bezier(.22,.85,.28,1.1)" }
+          );
+        } else {
+          cardEl.animate(
+            [
+              {
+                transform: "translateY(16px) rotate(-2deg) scale(0.96)",
+                opacity: 0,
+              },
+              {
+                transform: "translateY(0px) rotate(0deg) scale(1)",
+                opacity: 1,
+              },
+            ],
+            { duration: 340, easing: "cubic-bezier(.22,.85,.28,1.1)" }
+          );
+        }
       });
     });
 
     flipBtn.addEventListener("click", toggleFlip);
-    cardEl.addEventListener("click", toggleFlip);
+    cardEl.addEventListener("click", event => {
+      if (swiped) {
+        event.stopPropagation();
+        return;
+      }
+      toggleFlip();
+    });
+    prevBtn.addEventListener("click", () => step(-1));
+    nextBtn.addEventListener("click", () => step(1));
     closeBtn.addEventListener("click", close);
     lightbox.addEventListener("click", e => {
       if (e.target === lightbox) close();
     });
+
+    stageEl.addEventListener("pointerdown", e => {
+      swiped = false;
+      const startX = e.clientX;
+      const onUp = (upEvent: PointerEvent) => {
+        stageEl.removeEventListener("pointerup", onUp);
+        stageEl.removeEventListener("pointercancel", onUp);
+        const dx = upEvent.clientX - startX;
+        if (Math.abs(dx) < 45) return;
+        swiped = true;
+        step(dx < 0 ? 1 : -1);
+        window.setTimeout(() => {
+          swiped = false;
+        }, 60);
+      };
+      stageEl.addEventListener("pointerup", onUp);
+      stageEl.addEventListener("pointercancel", onUp);
+    });
+
     document.addEventListener("keydown", e => {
+      if (lightbox.classList.contains("hidden")) return;
       if (e.key === "Escape") close();
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") step(1);
     });
   }
 
