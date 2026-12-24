@@ -86,7 +86,6 @@ export const VISITED_CITIES: FootprintCity[] = [
     coords: [106.5516, 29.5630],
     note: "两江交汇 · 山城",
   },
-  { name: "重庆万州", matchNames: ["万州区"], coords: [108.3802, 30.8078], note: "平湖万州" },
 ];
 
 export type TravelPlanItem = {

@@ -193,7 +193,7 @@ const galleryCards = await Promise.all(
     aria-modal="true"
   >
     <div
-      class="border-border bg-background relative flex max-h-[92vh] w-full max-w-4xl flex-col border p-4 sm:p-6"
+      class="lightbox-panel border-border bg-background relative flex max-h-[92vh] w-full max-w-4xl flex-col border p-4 transition-[max-width,height] duration-300 sm:p-6"
     >
       <div class="mb-3 flex items-center justify-between gap-2">
         <span id="lightbox-side-badge" class="text-muted-foreground text-xs">
@@ -309,6 +309,22 @@ const galleryCards = await Promise.all(
   }
   .deck-stage {
     perspective: 1400px;
+  }
+  #gallery-lightbox.is-zoomed .lightbox-panel {
+    max-width: 96vw;
+    width: 96vw;
+    max-height: 96vh;
+    height: 96vh;
+  }
+  #gallery-lightbox.is-zoomed #lightbox-img,
+  #gallery-lightbox.is-zoomed #lightbox-back-img {
+    max-height: calc(96vh - 210px);
+  }
+  #gallery-lightbox.is-zoomed .fan-stage {
+    height: calc(96vh - 230px);
+  }
+  #gallery-lightbox.is-zoomed :global(.fan-card) {
+    width: min(52%, 560px);
   }
   .fan-stage {
     position: relative;
@@ -653,6 +669,7 @@ const galleryCards = await Promise.all(
     let isFlipped = false;
     let isSwapping = false;
     let swiped = false;
+    let isZoomed = false;
     let centerInner: HTMLElement | null = null;
 
     const wrapIndex = (index: number) => {
@@ -664,11 +681,11 @@ const galleryCards = await Promise.all(
       if (hasBack) {
         flipBtn.textContent = isFlipped ? "↻ 翻回正面" : "↻ 翻看明信片背面";
         sideBadge.textContent = isFlipped
-          ? "背面 · 明信片设计（点击图片可翻回）"
-          : "正面 · 摄影作品（点击图片可翻面）";
+          ? "背面 · 明信片设计（点击图片放大/还原）"
+          : "正面 · 摄影作品（点击图片放大/还原）";
       } else {
         flipBtn.textContent = "↻ 翻看明信片背面";
-        sideBadge.textContent = "摄影作品";
+        sideBadge.textContent = "摄影作品（点击图片放大/还原）";
       }
     };
 
@@ -680,9 +697,16 @@ const galleryCards = await Promise.all(
       updateFlipUI();
     };
 
+    const toggleZoom = () => {
+      if (!activeSeries) return;
+      isZoomed = !isZoomed;
+      lightbox.classList.toggle("is-zoomed", isZoomed);
+    };
+
     const close = () => {
       lightbox.classList.add("hidden");
-      lightbox.classList.remove("flex");
+      lightbox.classList.remove("flex", "is-zoomed");
+      isZoomed = false;
       isFlipped = false;
       cardEl.classList.remove("is-flipped", "is-swapping");
       centerInner?.classList.remove("is-flipped");
@@ -768,7 +792,7 @@ const galleryCards = await Promise.all(
       imgEl.alt = photo.title || activeSeries.title;
       backImgEl.src = photo.back;
       backImgEl.classList.toggle("hidden", !photo.back);
-      cardEl.classList.toggle("cursor-pointer", Boolean(photo.back));
+      cardEl.classList.add("cursor-pointer");
       centerInner = cardEl;
       isFlipped = false;
       cardEl.classList.remove("is-flipped");
@@ -858,7 +882,7 @@ const galleryCards = await Promise.all(
           if (swiped) return;
           if (pos === "left") step(-1);
           else if (pos === "right") step(1);
-          else toggleFlip();
+          else toggleZoom();
         });
 
         if (direction) {
@@ -932,6 +956,8 @@ const galleryCards = await Promise.all(
         photoIndex = 0;
         isFlipped = false;
         isSwapping = false;
+        isZoomed = false;
+        lightbox.classList.remove("is-zoomed");
         cardEl.classList.remove("is-flipped", "is-swapping");
         renderDots();
         renderCurrent();
@@ -970,7 +996,7 @@ const galleryCards = await Promise.all(
         event.stopPropagation();
         return;
       }
-      toggleFlip();
+      toggleZoom();
     });
     prevBtn.addEventListener("click", () => step(-1));
     nextBtn.addEventListener("click", () => step(1));
@@ -999,8 +1025,10 @@ const galleryCards = await Promise.all(
 
     document.addEventListener("keydown", e => {
       if (lightbox.classList.contains("hidden")) return;
-      if (e.key === "Escape") close();
-      else if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "Escape") {
+        if (isZoomed) toggleZoom();
+        else close();
+      } else if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "ArrowRight") step(1);
     });
   }

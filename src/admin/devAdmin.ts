@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import exifr from "exifr";
 import sharp from "sharp";
+import ts from "typescript";
 import type { Plugin } from "vite";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import siteConfig from "../../astro-paper.config";
@@ -676,6 +677,348 @@ async function handlePostSave(
   });
 }
 
+type FootprintCity = {
+  name: string;
+  matchNames?: string[];
+  adcodePrefix?: string;
+  coords?: [number, number];
+  note?: string;
+};
+
+const MUNICIPALITY_BY_PREFIX: Record<string, string> = {
+  "11": "北京",
+  "12": "天津",
+  "31": "上海",
+  "50": "重庆",
+};
+
+function footprintFilePath(root: string): string {
+  return path.join(root, "src", "data", "footprints.ts");
+}
+
+function literalToValue(node: ts.Expression): unknown {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text;
+  }
+  if (ts.isNumericLiteral(node)) return Number(node.text);
+  if (
+    ts.isPrefixUnaryExpression(node) &&
+    node.operator === ts.SyntaxKind.MinusToken
+  ) {
+    const value = literalToValue(node.operand);
+    return typeof value === "number" ? -value : undefined;
+  }
+  if (ts.isArrayLiteralExpression(node)) {
+    return node.elements.map(literalToValue);
+  }
+  if (ts.isObjectLiteralExpression(node)) {
+    const obj: Record<string, unknown> = {};
+    for (const prop of node.properties) {
+      if (!ts.isPropertyAssignment(prop)) continue;
+      if (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name)) {
+        continue;
+      }
+      obj[prop.name.text] = literalToValue(prop.initializer);
+    }
+    return obj;
+  }
+  if (node.kind === ts.SyntaxKind.NullKeyword) return null;
+  return undefined;
+}
+
+type FootprintParseResult = {
+  source: string;
+  sourceFile: ts.SourceFile;
+  arrayNode: ts.ArrayLiteralExpression;
+  arrayStart: number;
+  arrayEnd: number;
+  cities: FootprintCity[];
+};
+
+async function readFootprintCities(
+  root: string
+): Promise<FootprintParseResult> {
+  const file = footprintFilePath(root);
+  const source = await readFile(file, "utf8");
+  const sourceFile = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+
+  let arrayStart = -1;
+  let arrayEnd = -1;
+  let arrayNode: ts.ArrayLiteralExpression | undefined;
+  let cities: FootprintCity[] = [];
+
+  const visit = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      if (
+        node.name.text === "VISITED_CITIES" &&
+        node.initializer &&
+        ts.isArrayLiteralExpression(node.initializer)
+      ) {
+        arrayNode = node.initializer;
+        arrayStart = node.initializer.getStart(sourceFile);
+        arrayEnd = node.initializer.getEnd();
+        const value = literalToValue(node.initializer);
+        if (Array.isArray(value)) {
+          cities = value
+            .filter(
+              (item): item is Record<string, unknown> =>
+                !!item && typeof item === "object" && !Array.isArray(item)
+            )
+            .filter(item => typeof item.name === "string")
+            .map(item => {
+              const city: FootprintCity = { name: String(item.name) };
+              if (Array.isArray(item.matchNames)) {
+                city.matchNames = item.matchNames.map(String);
+              }
+              if (typeof item.adcodePrefix === "string" && item.adcodePrefix) {
+                city.adcodePrefix = item.adcodePrefix;
+              }
+              if (
+                Array.isArray(item.coords) &&
+                item.coords.length === 2 &&
+                typeof item.coords[0] === "number" &&
+                typeof item.coords[1] === "number"
+              ) {
+                city.coords = [item.coords[0], item.coords[1]];
+              }
+              if (typeof item.note === "string" && item.note) {
+                city.note = item.note;
+              }
+              return city;
+            });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+
+  if (arrayStart < 0 || arrayEnd < 0 || !arrayNode) {
+    throw new AdminHttpError(500, "无法在 footprints.ts 中找到 VISITED_CITIES");
+  }
+  return {
+    source,
+    sourceFile,
+    arrayNode,
+    arrayStart,
+    arrayEnd,
+    cities,
+  };
+}
+
+function serializeFootprintCity(city: FootprintCity): string {
+  const parts: string[] = [`name: ${JSON.stringify(city.name)}`];
+  if (city.matchNames?.length) {
+    parts.push(
+      `matchNames: [${city.matchNames.map(name => JSON.stringify(name)).join(", ")}]`
+    );
+  }
+  if (city.adcodePrefix) {
+    parts.push(`adcodePrefix: ${JSON.stringify(city.adcodePrefix)}`);
+  }
+  if (city.coords) {
+    parts.push(`coords: [${city.coords[0]}, ${city.coords[1]}]`);
+  }
+  if (city.note) {
+    parts.push(`note: ${JSON.stringify(city.note)}`);
+  }
+  return `  { ${parts.join(", ")} },`;
+}
+
+async function appendFootprintCity(
+  root: string,
+  parsed: FootprintParseResult,
+  city: FootprintCity
+): Promise<void> {
+  let source = parsed.source;
+  const closePos = parsed.arrayEnd - 1;
+  const lastElement =
+    parsed.arrayNode.elements[parsed.arrayNode.elements.length - 1];
+  let insertPos = closePos;
+
+  if (lastElement) {
+    let commaPos = lastElement.getEnd();
+    while (commaPos < closePos && /\s/.test(source[commaPos])) commaPos++;
+    if (source[commaPos] !== ",") {
+      source = source.slice(0, commaPos) + "," + source.slice(commaPos);
+      insertPos += 1;
+    }
+  }
+
+  const cityLine = serializeFootprintCity(city);
+  const before = source.slice(0, insertPos);
+  const needsNewline = before.length > 0 && !before.endsWith("\n");
+  const insertion = (needsNewline ? "\n" : "") + cityLine + "\n";
+  const nextSource =
+    source.slice(0, insertPos) + insertion + source.slice(insertPos);
+  await writeFile(footprintFilePath(root), nextSource, "utf8");
+}
+
+async function removeFootprintCity(
+  root: string,
+  parsed: FootprintParseResult,
+  cityName: string
+): Promise<void> {
+  const { source, sourceFile, arrayNode } = parsed;
+  let index = -1;
+  for (let i = 0; i < arrayNode.elements.length; i++) {
+    const element = arrayNode.elements[i];
+    if (!ts.isObjectLiteralExpression(element)) continue;
+    for (const prop of element.properties) {
+      if (
+        ts.isPropertyAssignment(prop) &&
+        ts.isIdentifier(prop.name) &&
+        prop.name.text === "name" &&
+        ts.isStringLiteral(prop.initializer) &&
+        prop.initializer.text === cityName
+      ) {
+        index = i;
+        break;
+      }
+    }
+    if (index >= 0) break;
+  }
+  if (index < 0) throw new AdminHttpError(404, `未找到城市：${cityName}`);
+
+  const element = arrayNode.elements[index];
+  const start = element.getStart(sourceFile);
+  const end = element.getEnd();
+  const lineStart = source.lastIndexOf("\n", start - 1) + 1;
+  const lineEndIdx = source.indexOf("\n", end);
+  const lineEnd = lineEndIdx === -1 ? source.length : lineEndIdx;
+  const beforeOnLine = source.slice(lineStart, start);
+  const afterOnLine = source.slice(end, lineEnd);
+
+  let removeStart: number;
+  let removeEnd: number;
+  if (beforeOnLine.trim() === "") {
+    // 独占一行（或一个多行对象）：整行删除
+    removeStart = lineStart;
+    removeEnd = lineEndIdx === -1 ? source.length : lineEndIdx + 1;
+    // 如果结束行后面还有逗号等非空白内容，只删到元素结束
+    if (afterOnLine.trim() !== "" && afterOnLine.trim() !== ",") {
+      removeStart = start;
+      removeEnd = end;
+      if (source[removeEnd] === ",") removeEnd++;
+    }
+  } else {
+    removeStart = start;
+    removeEnd = end;
+    if (source[removeEnd] === ",") removeEnd++;
+  }
+
+  const nextSource = source.slice(0, removeStart) + source.slice(removeEnd);
+  await writeFile(footprintFilePath(root), nextSource, "utf8");
+}
+
+function stripCitySuffix(name: string): string {
+  return name
+    .trim()
+    .replace(/(特别行政区|自治州|自治县|自治旗|地区|盟|市)$/, "")
+    .trim();
+}
+
+function cityMatchesFeature(
+  city: FootprintCity,
+  featureName: string,
+  adcode: string
+): boolean {
+  if (city.matchNames?.includes(featureName)) return true;
+  if (city.adcodePrefix && adcode.startsWith(city.adcodePrefix)) return true;
+  if (!city.matchNames?.length && !city.adcodePrefix) {
+    return city.name === stripCitySuffix(featureName);
+  }
+  return false;
+}
+
+async function handleFootprintsList(res: ServerResponse, root: string) {
+  const parsed = await readFootprintCities(root);
+  sendJson(res, 200, { ok: true, cities: parsed.cities });
+}
+
+async function handleFootprintsAdd(
+  req: IncomingMessage,
+  res: ServerResponse,
+  root: string
+) {
+  const payload = await readJsonBody(req);
+  const featureName = String(payload.name ?? "").trim();
+  const adcode = String(payload.adcode ?? "").trim();
+  if (!featureName) throw new AdminHttpError(400, "缺少城市名称");
+
+  const rawCenter = payload.center;
+  let center: [number, number] | undefined;
+  if (Array.isArray(rawCenter) && rawCenter.length === 2) {
+    const lng = Number(rawCenter[0]);
+    const lat = Number(rawCenter[1]);
+    if (Number.isFinite(lng) && Number.isFinite(lat)) center = [lng, lat];
+  }
+
+  const parsed = await readFootprintCities(root);
+  const existing = parsed.cities.find(city =>
+    cityMatchesFeature(city, featureName, adcode)
+  );
+  if (existing) {
+    sendJson(res, 200, {
+      ok: true,
+      added: false,
+      city: existing.name,
+      cities: parsed.cities,
+    });
+    return;
+  }
+
+  const prefix = adcode.slice(0, 2);
+  const municipality =
+    adcode.length === 6 ? MUNICIPALITY_BY_PREFIX[prefix] : undefined;
+  let newCity: FootprintCity;
+  if (municipality) {
+    newCity = {
+      name: municipality,
+      adcodePrefix: prefix,
+      ...(center ? { coords: center } : {}),
+    };
+  } else {
+    newCity = {
+      name: stripCitySuffix(featureName),
+      matchNames: [featureName],
+      ...(center ? { coords: center } : {}),
+    };
+  }
+
+  const next = [...parsed.cities, newCity];
+  await appendFootprintCity(root, parsed, newCity);
+  sendJson(res, 200, {
+    ok: true,
+    added: true,
+    city: newCity.name,
+    cities: next,
+  });
+}
+
+async function handleFootprintsRemove(
+  req: IncomingMessage,
+  res: ServerResponse,
+  root: string
+) {
+  const payload = await readJsonBody(req);
+  const name = String(payload.name ?? "").trim();
+  if (!name) throw new AdminHttpError(400, "缺少城市名称");
+  const parsed = await readFootprintCities(root);
+  if (!parsed.cities.some(city => city.name === name)) {
+    throw new AdminHttpError(404, `未找到城市：${name}`);
+  }
+  await removeFootprintCity(root, parsed, name);
+  const next = parsed.cities.filter(city => city.name !== name);
+  sendJson(res, 200, { ok: true, cities: next });
+}
+
 async function handleRequest(
   req: IncomingMessage,
   res: ServerResponse,
@@ -717,6 +1060,15 @@ async function handleRequest(
   }
   if (pathname === "/__admin/posts/save" && method === "POST") {
     return handlePostSave(req, res, root);
+  }
+  if (pathname === "/__admin/footprints" && method === "GET") {
+    return handleFootprintsList(res, root);
+  }
+  if (pathname === "/__admin/footprints/add" && method === "POST") {
+    return handleFootprintsAdd(req, res, root);
+  }
+  if (pathname === "/__admin/footprints/remove" && method === "POST") {
+    return handleFootprintsRemove(req, res, root);
   }
 
   throw new AdminHttpError(404, "接口不存在");
