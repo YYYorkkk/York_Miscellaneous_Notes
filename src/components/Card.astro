@@ -3,7 +3,7 @@ import type { CollectionEntry } from "astro:content";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { toTransitionName } from "@/utils/toTransitionName";
 import { getCategoryConfig } from "@/data/categories";
-import Datetime from "./Datetime.astro";
+import PostMeta from "./PostMeta.astro";
 
 type Props = {
   variant?: "h2" | "h3";
@@ -11,7 +11,7 @@ type Props = {
 
 const { variant: Heading = "h2", id, data, filePath } = Astro.props;
 
-const { title, description, category, ...props } = data;
+const { title, description, category } = data;
 const catCfg = category ? getCategoryConfig(category) : null;
 ---
 
@@ -52,14 +52,6 @@ const catCfg = category ? getCategoryConfig(category) : null;
       )
     }
   </div>
-  {
-    props.pubDatetime && (
-      <Datetime
-        pubDatetime={props.pubDatetime}
-        modDatetime={props.modDatetime}
-        timezone={props.timezone}
-      />
-    )
-  }
+  <PostMeta post={Astro.props} />
   <p class="mt-1 text-sm leading-relaxed opacity-90">{description}</p>
 </li>

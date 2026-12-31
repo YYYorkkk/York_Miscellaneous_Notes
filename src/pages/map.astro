@@ -5,11 +5,8 @@ import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
-import {
-  VISITED_CITIES,
-  PAST_TRIPS,
-  FUTURE_PLANS,
-} from "@/data/footprints";
+import PostMeta from "@/components/PostMeta.astro";
+import { VISITED_CITIES, PAST_TRIPS, FUTURE_PLANS } from "@/data/footprints";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
@@ -18,7 +15,10 @@ const posts = getSortedPosts(
   await getCollection("posts", ({ data }) => !data.draft)
 );
 
-const normalizeCity = (name: string) => name.trim().replace(/市$/, "");
+const normalizeCity = (name: string) => {
+  const city = name.trim().replace(/(特别行政区|市)$/, "");
+  return city === "重庆" ? "重庆主城区" : city;
+};
 
 const postsByCity = new Map<string, typeof posts>();
 for (const post of posts) {
@@ -57,7 +57,7 @@ for (const [city, list] of postsByCity.entries()) {
   if (!cityMap.has(city)) {
     cityMap.set(city, {
       name: city,
-      matchNames: [`${city}市`, city],
+      matchNames: [`${city}市`, city, `${city}特别行政区`],
       note: "写作记录地",
       postCount: list.length,
       recentPosts: list.slice(0, 3).map(p => ({
@@ -80,21 +80,21 @@ const totalWithPosts = citiesWithPosts.length;
 <Layout title={`足迹 | ${config.site.title}`}>
   <Header />
   <Breadcrumb />
-  <Main
-    pageTitle="足迹"
-    pageDesc="在中国地级市尺度上记录行迹与落笔之处。"
-  >
+  <Main pageTitle="足迹" pageDesc="在地图上记录行迹与落笔之处。">
     <div
       class="border-border/70 mb-5 flex flex-wrap items-center justify-between gap-3 border border-dashed p-3 text-xs"
     >
       <div class="flex items-center gap-4">
         <span>
-          已踏足 <strong class="text-accent text-sm">{totalVisited}</strong>{" "}
+          已踏足 <strong class="text-accent text-sm">{totalVisited}</strong>{
+            " "
+          }
           座城市
         </span>
         <span class="text-muted-foreground">|</span>
         <span>
-          已有落笔 <strong class="text-accent text-sm">{totalWithPosts}</strong>{" "}
+          已有落笔 <strong class="text-accent text-sm">{totalWithPosts}</strong
+          >{" "}
           座
         </span>
       </div>
@@ -122,7 +122,7 @@ const totalWithPosts = citiesWithPosts.length;
             <select
               id="city-select"
               aria-label="选择已踏足的城市"
-              class="border-border/80 bg-background text-foreground hover:border-accent focus:border-accent border px-2.5 py-1.5 text-xs outline-none transition-colors"
+              class="border-border/80 bg-background text-foreground hover:border-accent focus:border-accent border px-2.5 py-1.5 text-xs transition-colors outline-none"
             >
               <option value="">选择城市 ({citiesWithoutPosts.length})</option>
               {citiesWithoutPosts.map(city => (
@@ -134,21 +134,141 @@ const totalWithPosts = citiesWithPosts.length;
       </div>
     </div>
 
-    <div
-      class="border-border/80 relative mb-8 border bg-background/40"
-      style="height: 460px;"
-    >
+    <div class="border-border/80 bg-background/40 relative mb-8 border">
       <div
-        id="map-loading"
-        class="text-muted-foreground absolute inset-0 flex items-center justify-center text-xs"
+        class="border-border/70 flex flex-wrap items-center justify-between gap-2 border-b border-dashed p-3 text-xs"
       >
-        正在加载中国地级市矢量地图…
+        <div class="visit-modes" role="group" aria-label="地图视图">
+          <button type="button" data-mode="first" aria-pressed="false"
+            >首次到访</button
+          >
+          <button type="button" data-mode="latest" aria-pressed="true"
+            >最近到访</button
+          >
+          <button type="button" data-mode="count" aria-pressed="false"
+            >到访次数</button
+          >
+          <button
+            type="button"
+            data-mode="world"
+            aria-pressed="false"
+            aria-controls="world-view"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <ellipse cx="12" cy="12" rx="4.6" ry="10"></ellipse>
+              <path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"></path>
+            </svg>
+            世界地图
+          </button>
+        </div>
+        <span id="map-hint" class="text-muted-foreground"
+          >点击已踏足的城市查看到访历史</span
+        >
       </div>
-      <div id="china-footprint-map" class="h-full w-full"></div>
+      <div id="china-view">
+        <div
+          id="map-loading"
+          class="text-muted-foreground pointer-events-none absolute inset-0 flex items-center justify-center text-xs"
+        >
+          正在加载中国地级市矢量地图…
+        </div>
+        <div
+          id="china-footprint-map"
+          data-cities={JSON.stringify(cities)}
+          class="h-[clamp(260px,68vw,460px)] w-full"
+        >
+        </div>
+        <div
+          id="visit-legend"
+          class="visit-legend border-border/70 border-t border-dashed"
+        >
+        </div>
+        <div id="visit-timeline" hidden>
+          <button type="button" id="visit-play">播放</button>
+          <input
+            type="range"
+            id="visit-slider"
+            min="0"
+            step="1"
+            aria-label="按到访年份回放"
+          />
+          <output id="visit-progress" for="visit-slider"></output>
+          <button type="button" id="visit-all">全部年份</button>
+        </div>
+      </div>
+      <div id="world-view" hidden>
+        <div class="globe-stage">
+          <canvas
+            id="world-globe"
+            tabindex="0"
+            aria-label="世界足迹地球仪，拖动或使用方向键旋转，加减键缩放，Home 键复位"
+          ></canvas>
+          <div id="globe-status" role="status">正在加载世界地图…</div>
+          <div id="globe-label" hidden></div>
+          <div class="globe-tools">
+            <button
+              type="button"
+              data-globe="in"
+              aria-label="放大地球"
+              title="放大">＋</button
+            >
+            <button
+              type="button"
+              data-globe="out"
+              aria-label="缩小地球"
+              title="缩小">−</button
+            >
+            <button
+              type="button"
+              data-globe="reset"
+              aria-label="地球复位"
+              title="地球复位">复位</button
+            >
+          </div>
+        </div>
+        <div class="globe-footer">
+          <span><i aria-hidden="true"></i>已踏足的城市</span>
+          <span id="globe-coords"></span>
+          <a
+            href="https://www.naturalearthdata.com/"
+            target="_blank"
+            rel="noopener noreferrer">Natural Earth</a
+          >
+        </div>
+      </div>
+      <section
+        id="visit-history"
+        class="border-border border-t border-dashed p-4"
+        aria-labelledby="history-title"
+        hidden
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="history-title" class="text-base font-semibold"></h2>
+          <button
+            type="button"
+            id="history-close"
+            class="text-accent text-xs hover:underline">收起 · 返回全图</button
+          >
+        </div>
+        <p class="text-muted-foreground mt-1 text-xs" id="history-summary"></p>
+        <ol id="history-list"></ol>
+      </section>
     </div>
 
-    <section id="city-posts-panel" class="border-border border-t border-dashed pt-6">
-      <div class="mb-4 flex items-center justify-between">
+    <section
+      id="city-posts-panel"
+      class="border-border border-t border-dashed pt-6"
+    >
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2
           id="selected-city-title"
           class="border-accent border-l-4 pl-3 text-lg font-semibold"
@@ -171,7 +291,11 @@ const totalWithPosts = citiesWithPosts.length;
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <a
-                    href={getPostUrl(post.id, post.filePath, Astro.currentLocale)}
+                    href={getPostUrl(
+                      post.id,
+                      post.filePath,
+                      Astro.currentLocale
+                    )}
                     class="text-accent font-medium decoration-dashed underline-offset-4 hover:underline"
                   >
                     {post.data.title}
@@ -180,6 +304,7 @@ const totalWithPosts = citiesWithPosts.length;
                     {normalizeCity(post.data.location!)}
                   </span>
                 </div>
+                <PostMeta {post} />
                 <p class="mt-1 text-sm opacity-85">{post.data.description}</p>
               </li>
             ))
@@ -195,7 +320,9 @@ const totalWithPosts = citiesWithPosts.length;
     </section>
 
     <!-- 过往行迹与未来旅行计划 -->
-    <section class="border-border mt-10 grid grid-cols-1 gap-6 border-t border-dashed pt-8 sm:grid-cols-2">
+    <section
+      class="border-border mt-10 grid grid-cols-1 gap-6 border-t border-dashed pt-8 sm:grid-cols-2"
+    >
       <div class="border-border/70 border border-dashed p-4">
         <h3 class="border-accent mb-4 border-l-4 pl-3 text-base font-semibold">
           曾经的旅行轨迹
@@ -244,10 +371,6 @@ const totalWithPosts = citiesWithPosts.length;
   </Main>
   <Footer />
 </Layout>
-
-<script define:vars={{ cities }} is:inline>
-  window.__FOOTPRINT_CITIES__ = cities;
-</script>
 
 <script>
   import { initFootprintMap } from "@/scripts/footprintMap";

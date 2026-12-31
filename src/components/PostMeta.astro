@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { countWords } from "@/utils/countWords";
+import Datetime from "./Datetime.astro";
+
+type Props = {
+  post: CollectionEntry<"posts">;
+  size?: "sm" | "lg";
+};
+
+const { post, size = "sm" } = Astro.props;
+const { pubDatetime, modDatetime, timezone } = post.data;
+const words = countWords(post.body).toLocaleString("zh-CN");
+---
+
+<div
+  class:list={[
+    "text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm",
+    { "sm:text-base": size === "lg" },
+  ]}
+>
+  {pubDatetime && <Datetime {pubDatetime} {modDatetime} {timezone} {size} />}
+  <span class="whitespace-nowrap tabular-nums" data-pagefind-ignore>
+    {
+      pubDatetime && (
+        <span class="mr-2" aria-hidden="true">
+          ·
+        </span>
+      )
+    }{words} 字
+  </span>
+</div>

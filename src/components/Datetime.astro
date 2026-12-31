@@ -34,7 +34,7 @@ const datetime = dayjs(isModified ? modDatetime : pubDatetime).tz(
   resolveTimezone(postTimezone ?? config.site.timezone)
 );
 
-const date = datetime.format("M.D");
+const date = datetime.format("YYYY.M.D");
 ---
 
 <div

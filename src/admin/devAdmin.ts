@@ -8,6 +8,8 @@ import ts from "typescript";
 import type { Plugin } from "vite";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import siteConfig from "../../astro-paper.config";
+import type { FootprintCity, Visit } from "../data/footprints";
+import { cityMatchesFeature, stripCitySuffix } from "../utils/footprintRegions";
 import {
   formatCamera,
   getExifDate,
@@ -677,21 +679,6 @@ async function handlePostSave(
   });
 }
 
-type FootprintCity = {
-  name: string;
-  matchNames?: string[];
-  adcodePrefix?: string;
-  coords?: [number, number];
-  note?: string;
-};
-
-const MUNICIPALITY_BY_PREFIX: Record<string, string> = {
-  "11": "北京",
-  "12": "天津",
-  "31": "上海",
-  "50": "重庆",
-};
-
 function footprintFilePath(root: string): string {
   return path.join(root, "src", "data", "footprints.ts");
 }
@@ -773,6 +760,11 @@ async function readFootprintCities(
             .filter(item => typeof item.name === "string")
             .map(item => {
               const city: FootprintCity = { name: String(item.name) };
+              if (Array.isArray(item.visits)) {
+                city.visits = parseVisits(item.visits);
+              } else if (typeof item.visitYear === "number") {
+                city.visitYear = item.visitYear;
+              }
               if (Array.isArray(item.matchNames)) {
                 city.matchNames = item.matchNames.map(String);
               }
@@ -860,33 +852,89 @@ async function appendFootprintCity(
   await writeFile(footprintFilePath(root), nextSource, "utf8");
 }
 
+function findCityElement(parsed: FootprintParseResult, cityName: string) {
+  for (const element of parsed.arrayNode.elements) {
+    if (!ts.isObjectLiteralExpression(element)) continue;
+    for (const prop of element.properties) {
+      if (
+        ts.isPropertyAssignment(prop) &&
+        (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
+        prop.name.text === "name" &&
+        ts.isStringLiteral(prop.initializer) &&
+        prop.initializer.text === cityName
+      ) {
+        return { element, nameProp: prop };
+      }
+    }
+  }
+  throw new AdminHttpError(404, `未找到城市：${cityName}`);
+}
+
+function parseVisits(raw: unknown): Visit[] {
+  if (!Array.isArray(raw)) throw new AdminHttpError(400, "缺少到访历史");
+  const currentYear = new Date().getFullYear();
+  return raw
+    .map(item => {
+      const year = item?.year;
+      if (!Number.isInteger(year) || year < 1900 || year > currentYear) {
+        throw new AdminHttpError(
+          400,
+          `到访年份须在 1900 至 ${currentYear} 年之间`
+        );
+      }
+      if (item.note !== undefined && typeof item.note !== "string") {
+        throw new AdminHttpError(400, "到访备注须为文字");
+      }
+      const note = item.note?.trim();
+      return note ? { year, note } : { year };
+    })
+    .sort((a, b) => a.year - b.year);
+}
+
+async function handleFootprintsVisits(
+  req: IncomingMessage,
+  res: ServerResponse,
+  root: string
+) {
+  const payload = await readJsonBody(req);
+  const name = String(payload.name ?? "").trim();
+  if (!name) throw new AdminHttpError(400, "缺少城市名称");
+  const visits = parseVisits(payload.visits);
+  const parsed = await readFootprintCities(root);
+  const { source, sourceFile } = parsed;
+  const { element, nameProp } = findCityElement(parsed, name);
+  const prop = element.properties.find(
+    (p): p is ts.PropertyAssignment =>
+      ts.isPropertyAssignment(p) &&
+      (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) &&
+      (p.name.text === "visits" || p.name.text === "visitYear")
+  );
+
+  // 仅替换历史字段，保留其他字段、分组注释与坐标精度。
+  const records = visits.map(
+    ({ year, note }) =>
+      `{ year: ${year}${note ? `, note: ${JSON.stringify(note)}` : ""} }`
+  );
+  const field = `visits: [${records.join(", ")}]`;
+  const start = prop ? prop.getStart(sourceFile) : nameProp.getEnd();
+  const end = prop ? prop.getEnd() : start;
+  const indent =
+    source
+      .slice(nameProp.getFullStart(), nameProp.getStart(sourceFile))
+      .match(/\r?\n[ \t]*$/)?.[0] ?? " ";
+  const insertion = prop ? field : `,${indent}${field}`;
+  const next = source.slice(0, start) + insertion + source.slice(end);
+  if (next !== source) await writeFile(footprintFilePath(root), next, "utf8");
+  sendJson(res, 200, { ok: true, visits });
+}
+
 async function removeFootprintCity(
   root: string,
   parsed: FootprintParseResult,
   cityName: string
 ): Promise<void> {
-  const { source, sourceFile, arrayNode } = parsed;
-  let index = -1;
-  for (let i = 0; i < arrayNode.elements.length; i++) {
-    const element = arrayNode.elements[i];
-    if (!ts.isObjectLiteralExpression(element)) continue;
-    for (const prop of element.properties) {
-      if (
-        ts.isPropertyAssignment(prop) &&
-        ts.isIdentifier(prop.name) &&
-        prop.name.text === "name" &&
-        ts.isStringLiteral(prop.initializer) &&
-        prop.initializer.text === cityName
-      ) {
-        index = i;
-        break;
-      }
-    }
-    if (index >= 0) break;
-  }
-  if (index < 0) throw new AdminHttpError(404, `未找到城市：${cityName}`);
-
-  const element = arrayNode.elements[index];
+  const { source, sourceFile } = parsed;
+  const { element } = findCityElement(parsed, cityName);
   const start = element.getStart(sourceFile);
   const end = element.getEnd();
   const lineStart = source.lastIndexOf("\n", start - 1) + 1;
@@ -915,26 +963,6 @@ async function removeFootprintCity(
 
   const nextSource = source.slice(0, removeStart) + source.slice(removeEnd);
   await writeFile(footprintFilePath(root), nextSource, "utf8");
-}
-
-function stripCitySuffix(name: string): string {
-  return name
-    .trim()
-    .replace(/(特别行政区|自治州|自治县|自治旗|地区|盟|市)$/, "")
-    .trim();
-}
-
-function cityMatchesFeature(
-  city: FootprintCity,
-  featureName: string,
-  adcode: string
-): boolean {
-  if (city.matchNames?.includes(featureName)) return true;
-  if (city.adcodePrefix && adcode.startsWith(city.adcodePrefix)) return true;
-  if (!city.matchNames?.length && !city.adcodePrefix) {
-    return city.name === stripCitySuffix(featureName);
-  }
-  return false;
 }
 
 async function handleFootprintsList(res: ServerResponse, root: string) {
@@ -974,23 +1002,12 @@ async function handleFootprintsAdd(
     return;
   }
 
-  const prefix = adcode.slice(0, 2);
-  const municipality =
-    adcode.length === 6 ? MUNICIPALITY_BY_PREFIX[prefix] : undefined;
-  let newCity: FootprintCity;
-  if (municipality) {
-    newCity = {
-      name: municipality,
-      adcodePrefix: prefix,
-      ...(center ? { coords: center } : {}),
-    };
-  } else {
-    newCity = {
-      name: stripCitySuffix(featureName),
-      matchNames: [featureName],
-      ...(center ? { coords: center } : {}),
-    };
-  }
+  // 底图已按足迹区域合并。按色块名称记录，重庆外围区县各自独立。
+  const newCity: FootprintCity = {
+    name: stripCitySuffix(featureName),
+    matchNames: [featureName],
+    ...(center ? { coords: center } : {}),
+  };
 
   const next = [...parsed.cities, newCity];
   await appendFootprintCity(root, parsed, newCity);
@@ -1066,6 +1083,9 @@ async function handleRequest(
   }
   if (pathname === "/__admin/footprints/add" && method === "POST") {
     return handleFootprintsAdd(req, res, root);
+  }
+  if (pathname === "/__admin/footprints/visits" && method === "POST") {
+    return handleFootprintsVisits(req, res, root);
   }
   if (pathname === "/__admin/footprints/remove" && method === "POST") {
     return handleFootprintsRemove(req, res, root);

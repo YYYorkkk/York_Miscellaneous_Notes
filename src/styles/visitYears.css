@@ -1,0 +1,248 @@
+.visit-legend,
+.visit-scale {
+  display: flex;
+  align-items: center;
+}
+
+.visit-legend {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.visit-scale {
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.visit-bar {
+  width: 16px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.visit-scale:first-child .visit-bar {
+  width: clamp(76px, 26vw, 156px);
+}
+
+.visit-modes,
+#visit-timeline:not([hidden]) {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+.visit-modes button,
+#visit-timeline button {
+  border: 1px solid var(--border);
+  padding: 5px 9px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.visit-modes button + button {
+  margin-left: -1px;
+}
+
+.visit-modes [data-mode="world"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 7px;
+}
+
+.globe-stage {
+  position: relative;
+  height: clamp(320px, 73vw, 490px);
+  background: radial-gradient(ellipse, #cce3ef 0%, #edf5f8 58%, #f9fbfc 100%);
+}
+
+[data-theme="dark"] .globe-stage {
+  background: radial-gradient(ellipse, #1d475d 0%, #172436 65%, #121c2b 100%);
+}
+
+#world-globe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.globe-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  background: var(--background);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgb(20 50 80 / 8%);
+}
+
+.globe-tools button {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
+.globe-tools button + button {
+  border-top: 1px solid var(--border);
+}
+
+.globe-tools button:last-child {
+  font-size: 12px;
+}
+
+.globe-tools button:hover {
+  color: var(--accent);
+  background: var(--muted);
+}
+
+#globe-status,
+#globe-label {
+  position: absolute;
+  pointer-events: none;
+  font-size: 12px;
+}
+
+#globe-status {
+  inset: 46% 0 auto;
+  text-align: center;
+}
+
+#globe-label {
+  max-width: calc(100% - 8px);
+  padding: 5px 9px;
+  background: #102c40ee;
+  color: white;
+  border-radius: 3px;
+}
+
+.globe-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px dashed var(--border);
+  padding: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.globe-footer i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #e74d28;
+}
+
+.globe-footer a {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 410px) {
+  .visit-modes button {
+    padding-inline: 6px;
+  }
+
+  .visit-modes [data-mode="world"] {
+    margin-left: -1px;
+  }
+
+  .visit-modes svg {
+    display: none;
+  }
+
+  .globe-footer {
+    font-size: 10px;
+  }
+}
+
+.visit-modes button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+#visit-timeline {
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--border);
+  padding: 12px;
+}
+
+#visit-timeline button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#visit-slider {
+  flex: 1;
+  min-width: 90px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+#visit-progress {
+  font-variant-numeric: tabular-nums;
+}
+
+#visit-history {
+  scroll-margin-bottom: 20px;
+}
+
+#history-list {
+  max-height: 240px;
+  overflow: auto;
+  font-size: 14px;
+}
+
+#history-list li {
+  position: relative;
+  border-left: 1px solid var(--border);
+  margin-left: 5px;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
+#history-list li:first-child {
+  margin-top: 12px;
+}
+
+#history-list li::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 15px;
+  background: var(--accent);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+#history-list li span {
+  margin: 0 12px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 540px) {
+  #visit-slider {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  #visit-timeline {
+    justify-content: space-between;
+    gap: 6px;
+  }
+}

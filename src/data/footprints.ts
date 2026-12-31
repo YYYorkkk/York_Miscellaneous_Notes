@@ -1,6 +1,15 @@
+export type Visit = {
+  year: number;
+  note?: string;
+};
+
 export type FootprintCity = {
   /** 城市简称，例如 "西安" */
   name: string;
+  /** 每次到访单独记录，同一年可有多条。 */
+  visits?: Visit[];
+  /** 兼容旧版单次到访，后台保存时转为 visits。 */
+  visitYear?: number;
   /** 在 china-cities.json 中匹配的地级市名或 adcode 前缀（直辖市如上海用 adcode 前缀 "31"） */
   matchNames?: string[];
   adcodePrefix?: string;
@@ -72,17 +81,7 @@ export const VISITED_CITIES: FootprintCity[] = [
   { name: "成都", matchNames: ["成都市"], coords: [104.0657, 30.6595], note: "天府之国" },
   {
     name: "重庆主城区",
-    matchNames: [
-      "渝中区",
-      "江北区",
-      "南岸区",
-      "沙坪坝区",
-      "九龙坡区",
-      "大渡口区",
-      "渝北区",
-      "巴南区",
-      "北碚区",
-    ],
+    matchNames: ["重庆主城区"],
     coords: [106.5516, 29.5630],
     note: "两江交汇 · 山城",
   },

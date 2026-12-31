@@ -3,6 +3,7 @@ import type { CollectionEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { slugifyStr } from "@/utils/slugify";
 import { getCategoryConfig } from "@/data/categories";
+import { countWords } from "@/utils/countWords";
 import config from "@/config";
 
 type Props = {
@@ -43,23 +44,8 @@ const dateRange =
 const lastUpdated =
   dates.length > 0 ? formatYMD(dates[dates.length - 1]) : "—";
 
-// 统计中文字数 + 英文词数
-function countWords(text: string): number {
-  const cleaned = text
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`[^`]*`/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_~\-|]/g, " ");
-  const chineseChars = cleaned.match(/[\u4e00-\u9fa5]/g)?.length ?? 0;
-  const englishWords =
-    cleaned.replace(/[\u4e00-\u9fa5]/g, " ").match(/[a-zA-Z0-9]+/g)?.length ??
-    0;
-  return chineseChars + englishWords;
-}
-
 const totalWords = publishedPosts.reduce(
-  (sum, post) => sum + countWords(post.body ?? ""),
+  (sum, post) => sum + countWords(post.body),
   0
 );
 

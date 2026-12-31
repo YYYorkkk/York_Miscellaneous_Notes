@@ -1,12 +1,8 @@
 import * as echarts from "echarts";
-
-type FootprintCity = {
-  name: string;
-  matchNames?: string[];
-  adcodePrefix?: string;
-  coords?: [number, number];
-  note?: string;
-};
+import type { FootprintCity, Visit } from "../data/footprints";
+import { cityMatchesFeature } from "../utils/footprintRegions";
+import { createVisitScale } from "../scripts/visitYears";
+import { visitLabel, visitsOf } from "../utils/visits";
 
 type GeoFeature = {
   properties: {
@@ -27,31 +23,17 @@ let chart: echarts.ECharts | null = null;
 let geoFeatures: GeoFeature[] = [];
 let cities: FootprintCity[] = [];
 let geoReady = false;
+let saving = false;
+const dialog = document.querySelector<HTMLDialogElement>("#visit-dialog")!;
+const form = document.querySelector<HTMLFormElement>("#visit-form")!;
+const rows = document.getElementById("visit-rows")!;
+const formError = document.getElementById("visit-error")!;
+let editingCity: FootprintCity | undefined;
 
 function setStatus(type: string, text: string) {
   if (!statusEl) return;
   statusEl.className = "status" + (type ? " " + type : "");
   statusEl.textContent = text;
-}
-
-function stripCitySuffix(name: string): string {
-  return name
-    .trim()
-    .replace(/(特别行政区|自治州|自治县|自治旗|地区|盟|市)$/, "")
-    .trim();
-}
-
-function cityMatchesFeature(
-  city: FootprintCity,
-  featureName: string,
-  adcode: string
-): boolean {
-  if (city.matchNames?.includes(featureName)) return true;
-  if (city.adcodePrefix && adcode.startsWith(city.adcodePrefix)) return true;
-  if (!city.matchNames?.length && !city.adcodePrefix) {
-    return city.name === stripCitySuffix(featureName);
-  }
-  return false;
 }
 
 function findMatchedCity(feature: GeoFeature): FootprintCity | undefined {
@@ -67,6 +49,88 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
+
+function addVisitRow(visit?: Visit) {
+  const row = document.createElement("div");
+  row.className = "visit-row";
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "到访年份");
+  select.required = true;
+  select.add(new Option("选择年份", ""));
+  for (let year = new Date().getFullYear(); year >= 1900; year--) {
+    select.add(new Option(`${year} 年`, String(year)));
+  }
+  select.value = String(visit?.year ?? "");
+  const note = document.createElement("input");
+  note.type = "text";
+  note.placeholder = "此次到访的备注（选填）";
+  note.setAttribute("aria-label", "到访备注");
+  note.value = visit?.note ?? "";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "visited-remove";
+  remove.textContent = "删除";
+  remove.addEventListener("click", () => row.remove());
+  row.append(select, note, remove);
+  rows.append(row);
+  return select;
+}
+
+function editVisits(city: FootprintCity) {
+  if (saving) return;
+  editingCity = city;
+  document.getElementById("visit-title")!.textContent =
+    `${city.name} · 到访历史`;
+  formError.textContent = "";
+  rows.replaceChildren();
+  const history = visitsOf(city);
+  for (const visit of history) addVisitRow(visit);
+  if (!history.length) addVisitRow();
+  dialog.showModal();
+}
+
+document
+  .getElementById("visit-add")!
+  .addEventListener("click", () => addVisitRow().focus());
+document
+  .getElementById("visit-cancel")!
+  .addEventListener("click", () => dialog.close());
+dialog.addEventListener("cancel", event => {
+  if (saving) event.preventDefault();
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const city = editingCity;
+  if (saving || !city) return;
+  const visits = Array.from(rows.querySelectorAll(".visit-row"), row => ({
+    year: Number(row.querySelector("select")!.value),
+    note: row.querySelector("input")!.value.trim(),
+  }));
+  saving = true;
+  form.inert = true;
+  formError.textContent = "正在保存…";
+  try {
+    const res = await fetch("/__admin/footprints/visits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: city.name, visits }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "保存失败");
+    city.visits = data.visits;
+    delete city.visitYear;
+    dialog.close();
+    renderList();
+    updateMap();
+    setStatus("ok", `已保存 · ${city.name} · ${visitLabel(city)}`);
+  } catch (error) {
+    formError.textContent = error instanceof Error ? error.message : "保存失败";
+  } finally {
+    form.inert = false;
+    saving = false;
+  }
+});
 
 function renderList() {
   if (!listEl) return;
@@ -93,11 +157,24 @@ function renderList() {
       info.appendChild(small);
     }
 
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "visit-edit";
+    const visits = visitsOf(city);
+    edit.textContent = visits.length
+      ? `到访历史 · ${visits.length} 次`
+      : "到访历史 ＋";
+    edit.title = visitLabel(city);
+    edit.setAttribute("aria-label", `${city.name}到访历史`);
+    edit.addEventListener("click", () => editVisits(city));
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "visited-remove";
     removeBtn.textContent = "移除";
     removeBtn.addEventListener("click", async () => {
+      if (saving || !confirm(`确定移除${city.name}及其全部到访历史吗？`))
+        return;
+      saving = true;
       removeBtn.disabled = true;
       try {
         const res = await fetch("/__admin/footprints/remove", {
@@ -117,33 +194,28 @@ function renderList() {
           "err",
           "✗ " + (error instanceof Error ? error.message : "移除失败")
         );
+      } finally {
+        saving = false;
       }
     });
 
-    row.append(info, removeBtn);
+    row.append(info, edit, removeBtn);
     listEl.appendChild(row);
   }
 }
 
 function buildOption() {
-  const regions: Array<{
-    name: string;
-    itemStyle: { areaColor: string; borderColor: string; borderWidth: number };
-  }> = [];
+  const scale = createVisitScale(cities);
+  scale.renderLegend(document.getElementById("admin-visit-legend"));
+  const regions = [];
   const visited = new Set<string>();
   for (const feature of geoFeatures) {
-    if (findMatchedCity(feature)) {
+    const city = findMatchedCity(feature);
+    if (city) {
       const name = feature.properties.name;
       if (visited.has(name)) continue;
       visited.add(name);
-      regions.push({
-        name,
-        itemStyle: {
-          areaColor: "#93c5fd",
-          borderColor: "#507ea8",
-          borderWidth: 0.8,
-        },
-      });
+      regions.push(scale.region(name, city));
     }
   }
 
@@ -154,20 +226,24 @@ function buildOption() {
       backgroundColor: "#ffffff",
       borderColor: "#e2e8f0",
       textStyle: { color: "#282728", fontSize: 12 },
-      formatter: (params: { name: string }) => {
-        const feature = geoFeatures.find(
-          f => f.properties.name === params.name
-        );
-        if (!feature) return params.name;
-        const matched = findMatchedCity(feature);
-        if (matched) {
-          return `<strong>${escapeHtml(matched.name)}</strong>${matched.note ? ` · ${escapeHtml(matched.note)}` : ""}<div style="margin-top:4px;font-size:11px;opacity:0.7">已踏足</div>`;
-        }
-        return `${escapeHtml(params.name)}<div style="margin-top:4px;font-size:11px;opacity:0.7">点击标记为已踏足</div>`;
-      },
+      confine: true,
     },
     geo: {
       map: "china-cities",
+      tooltip: {
+        formatter: (params: { name: string }) => {
+          const feature = geoFeatures.find(
+            f => f.properties.name === params.name
+          );
+          if (!feature) return params.name;
+          const matched = findMatchedCity(feature);
+          if (matched) {
+            return `<strong>${escapeHtml(matched.name)}</strong>${matched.note ? ` · ${escapeHtml(matched.note)}` : ""}<div style="margin-top:4px;font-size:11px;opacity:0.7">${visitLabel(matched)} · 点击编辑历史</div>`;
+          }
+          return `${escapeHtml(params.name)}<div style="margin-top:4px;font-size:11px;opacity:0.7">点击标记为已踏足</div>`;
+        },
+      },
+      selectedMode: false,
       roam: true,
       zoom: 1.2,
       center: [104.5, 35.5],
@@ -189,7 +265,7 @@ function buildOption() {
 
 function updateMap() {
   if (!chart) return;
-  chart.setOption(buildOption(), true);
+  chart.setOption({ geo: { regions: buildOption().geo.regions } });
 }
 
 function ensureChart() {
@@ -203,15 +279,18 @@ function ensureChart() {
 }
 
 async function handleMapClick(regionName: string) {
+  if (saving || !regionName) return;
   const feature = geoFeatures.find(f => f.properties.name === regionName);
   if (!feature) return;
   const existing = findMatchedCity(feature);
   if (existing) {
-    setStatus("ok", `已踏足：${existing.name}`);
+    setStatus("ok", `${existing.name} · ${visitLabel(existing)}`);
+    editVisits(existing);
     return;
   }
 
   const adcode = String(feature.properties.adcode ?? "");
+  saving = true;
   setStatus("", "正在保存…");
   try {
     const res = await fetch("/__admin/footprints/add", {
@@ -228,6 +307,9 @@ async function handleMapClick(regionName: string) {
     cities = data.cities || [];
     renderList();
     updateMap();
+    const added = cities.find(city => city.name === data.city);
+    saving = false;
+    if (added) editVisits(added);
     setStatus(
       "ok",
       data.added
@@ -239,6 +321,8 @@ async function handleMapClick(regionName: string) {
       "err",
       "✗ " + (error instanceof Error ? error.message : "保存失败")
     );
+  } finally {
+    saving = false;
   }
 }
 

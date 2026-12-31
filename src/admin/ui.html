@@ -272,7 +272,7 @@
         margin-top: 12px;
         border: 1px solid var(--border);
         background: #f8f7f3;
-        height: 480px;
+        height: clamp(240px, 64vw, 365px);
         position: relative;
       }
       .admin-map {
@@ -280,7 +280,7 @@
         height: 100%;
       }
       .visited-list {
-        max-height: 440px;
+        max-height: 466px;
         overflow: auto;
         border: 1px solid var(--border);
       }
@@ -295,6 +295,53 @@
       }
       .visited-item:last-child {
         border-bottom: 0;
+      }
+      .visited-item:focus-within {
+        background: #fff6e7;
+      }
+      .visit-edit {
+        margin-left: auto;
+        background: transparent;
+        border: 1px solid var(--border);
+        padding: 4px 8px;
+        color: var(--ink);
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .visit-edit, .visited-remove {
+        white-space: nowrap;
+      }
+      .visit-edit:hover, .visit-edit:focus {
+        border-color: var(--accent);
+      }
+      #visit-dialog {
+        width: min(500px, 94vw);
+        padding: 20px;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+      #visit-dialog::backdrop {
+        background: rgb(30 25 20 / 35%);
+      }
+      #visit-dialog h3 {
+        margin: 0;
+      }
+      #visit-rows {
+        max-height: 45vh;
+        overflow: auto;
+      }
+      .visit-row {
+        display: grid;
+        grid-template-columns: 90px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      .visit-row select, .visit-row input[type="text"] {
+        margin: 0;
+        padding: 7px 5px;
+        font-size: 13px;
       }
       .visited-item small {
         color: var(--muted);
@@ -513,25 +560,35 @@
         <div class="card">
           <h2>中国足迹地图</h2>
           <p class="note" style="margin-top: 0">
-            点击地图上的城市即可标记为「已踏足」，并立即保存到
-            <code>src/data/footprints.ts</code>；已踏足的城市会高亮显示。
+            点击已踏足的城市编辑到访历史。点击其他城市会立即添加足迹。
           </p>
           <div id="admin-map-box" class="admin-map-box">
             <div id="admin-map" class="admin-map"></div>
           </div>
-          <div id="map-status" class="status"></div>
+          <div id="admin-visit-legend" class="visit-legend"></div>
         </div>
         <div class="card">
           <h2>
             已踏足城市
             <span id="visited-count" class="opt"></span>
           </h2>
+          <p class="note">点击「到访历史」可添加多次到访。记录两个不同年份后，足迹页即可播放时间轴。</p>
+          <div id="map-status" class="status" role="status"></div>
           <div id="admin-visited-list" class="visited-list"></div>
-          <p class="note">
-            点击城市右侧的「移除」可从已踏足清单中删除（也会同步写回
-            footprints.ts）。
-          </p>
         </div>
+        <dialog id="visit-dialog" aria-labelledby="visit-title">
+          <form id="visit-form">
+            <h3 id="visit-title"></h3>
+            <p class="note">每次到访填一行，同年可以添加多次。备注会公开显示在足迹页。</p>
+            <div id="visit-rows"></div>
+            <button type="button" id="visit-add" class="visit-edit">＋ 添加到访记录</button>
+            <div id="visit-error" class="status err" role="alert"></div>
+            <div class="actions">
+              <button type="submit" class="btn">保存历史</button>
+              <button type="button" id="visit-cancel" class="btn btn-secondary">取消</button>
+            </div>
+          </form>
+        </dialog>
       </section>
 
       <section id="panel-post" class="layout hidden">
