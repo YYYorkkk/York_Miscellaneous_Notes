@@ -158,7 +158,7 @@ export async function initFootprintMap() {
     }
 
     const chart = echarts.init(container);
-    let mode: VisitMode = "latest";
+    let mode: VisitMode = "first";
     let cutoff: number | undefined;
     let visible = new Map<string, CityInfo>();
     const redraw = () => {

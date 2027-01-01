@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>行迹与栖居 · 足迹地图演示</title>
+    <!-- styles -->
+  </head>
+  <body data-mode="travel">
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 32 32" width="33" height="33" aria-hidden="true">
+            <circle cx="16" cy="16" r="12.5" />
+            <path d="M16 0v5m0 22v5M0 16h5m22 0h5M10 25l3-11 9-7-3 11z" />
+            <path d="m13 14 9-7-3 11z" fill="currentColor" />
+          </svg>
+          <h1>行迹与栖居</h1>
+          <span class="badge">模拟数据</span>
+        </div>
+        <button id="shuffle">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 6h3c5 0 6 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"
+            /></svg
+          >换一组
+        </button>
+      </header>
+      <div class="sheet">
+        <nav aria-label="地图视图">
+          <button data-tab="travel" aria-pressed="true">旅行足迹</button>
+          <button data-tab="home" aria-pressed="false">居住经历</button>
+          <button data-tab="world" aria-pressed="false">世界地图</button>
+          <span id="stats"></span>
+        </nav>
+        <div class="columns">
+          <div class="left">
+            <div class="stage" id="stage">
+              <div class="stamp">
+                <strong id="year"></strong><span id="caption"></span>
+              </div>
+              <svg
+                id="map"
+                viewBox="0 0 800 550"
+                aria-label="中国城市足迹地图，可在城市列表选择地点查看历史"
+                role="img"
+              >
+                <!-- regions -->
+                <g id="markers"></g>
+              </svg>
+              <div id="world" hidden>
+                <canvas
+                  id="world-globe"
+                  tabindex="0"
+                  aria-label="可拖动地球仪，方向键旋转，加减键缩放"
+                ></canvas>
+                <div id="globe-label" hidden></div>
+                <div class="tools">
+                  <button data-globe="in" aria-label="放大">＋</button
+                  ><button data-globe="out" aria-label="缩小">−</button
+                  ><button data-globe="reset">复位</button>
+                </div>
+                <span id="globe-coords"></span>
+              </div>
+            </div>
+            <div class="legend">
+              <span id="scale"></span>
+              <span class="key"><i></i><span id="pulse-key"></span></span>
+            </div>
+            <div class="timeline">
+              <button id="play" aria-label="播放时间轴">
+                <span id="play-icon">▶</span><span id="play-text">播放</span>
+              </button>
+              <div class="track">
+                <input
+                  type="range"
+                  id="slider"
+                  aria-label="选择年份"
+                  min="2016"
+                  max="2026"
+                  step="1"
+                  value="2026"
+                />
+                <div id="ticks"></div>
+              </div>
+            </div>
+          </div>
+          <aside>
+            <div class="intro">
+              <span id="now"></span>
+              <div id="chips"></div>
+            </div>
+            <div class="city-title">
+              <select id="city" aria-label="选择城市查看历史"></select>
+              <span id="total"></span>
+            </div>
+            <div id="summary"></div>
+            <ol id="history"></ol>
+          </aside>
+        </div>
+      </div>
+      <footer>
+        <span id="hint">点击色块或城市查看历史，拖动时间轴查看每年的变化。</span
+        ><span>仅作演示 · 不保存记录</span>
+      </footer>
+    </main>
+    <!-- script -->
+  </body>
+</html>

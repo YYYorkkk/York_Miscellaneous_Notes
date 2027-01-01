@@ -6,6 +6,7 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import PostMeta from "@/components/PostMeta.astro";
+import "@/styles/visitYears.css";
 import { VISITED_CITIES, PAST_TRIPS, FUTURE_PLANS } from "@/data/footprints";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
@@ -33,44 +34,19 @@ for (const post of posts) {
 const formatYMD = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-const cityMap = new Map(
-  VISITED_CITIES.map(c => {
-    const cityPosts = postsByCity.get(normalizeCity(c.name)) ?? [];
-    return [
-      normalizeCity(c.name),
-      {
-        ...c,
-        name: normalizeCity(c.name),
-        postCount: cityPosts.length,
-        recentPosts: cityPosts.slice(0, 3).map(p => ({
-          title: p.data.title,
-          date: p.data.pubDatetime
-            ? formatYMD(new Date(p.data.pubDatetime))
-            : undefined,
-        })),
-      },
-    ];
-  })
-);
-
-for (const [city, list] of postsByCity.entries()) {
-  if (!cityMap.has(city)) {
-    cityMap.set(city, {
-      name: city,
-      matchNames: [`${city}市`, city, `${city}特别行政区`],
-      note: "写作记录地",
-      postCount: list.length,
-      recentPosts: list.slice(0, 3).map(p => ({
-        title: p.data.title,
-        date: p.data.pubDatetime
-          ? formatYMD(new Date(p.data.pubDatetime))
-          : undefined,
-      })),
-    });
-  }
-}
-
-const cities = Array.from(cityMap.values());
+const cities = VISITED_CITIES.map(city => {
+  const name = normalizeCity(city.name);
+  const cityPosts = postsByCity.get(name) ?? [];
+  return {
+    ...city,
+    name,
+    postCount: cityPosts.length,
+    recentPosts: cityPosts.slice(0, 3).map(p => ({
+      title: p.data.title,
+      date: p.data.pubDatetime ? formatYMD(p.data.pubDatetime) : undefined,
+    })),
+  };
+});
 const citiesWithPosts = cities.filter(c => c.postCount > 0);
 const citiesWithoutPosts = cities.filter(c => c.postCount === 0);
 const totalVisited = cities.length;
@@ -80,7 +56,10 @@ const totalWithPosts = citiesWithPosts.length;
 <Layout title={`足迹 | ${config.site.title}`}>
   <Header />
   <Breadcrumb />
-  <Main pageTitle="足迹" pageDesc="在地图上记录行迹与落笔之处。">
+  <Main
+    pageTitle="足迹"
+    pageDesc="记录旅行中初次抵达的城市，也记下每一次重游。"
+  >
     <div
       class="border-border/70 mb-5 flex flex-wrap items-center justify-between gap-3 border border-dashed p-3 text-xs"
     >
@@ -139,11 +118,8 @@ const totalWithPosts = citiesWithPosts.length;
         class="border-border/70 flex flex-wrap items-center justify-between gap-2 border-b border-dashed p-3 text-xs"
       >
         <div class="visit-modes" role="group" aria-label="地图视图">
-          <button type="button" data-mode="first" aria-pressed="false"
-            >首次到访</button
-          >
-          <button type="button" data-mode="latest" aria-pressed="true"
-            >最近到访</button
+          <button type="button" data-mode="first" aria-pressed="true"
+            >初次到访</button
           >
           <button type="button" data-mode="count" aria-pressed="false"
             >到访次数</button

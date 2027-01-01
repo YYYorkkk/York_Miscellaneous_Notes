@@ -1,31 +1,27 @@
 import { color } from "echarts";
 import type { FootprintCity } from "../data/footprints";
-import { visitValue, visitsOf, type VisitMode } from "../utils/visits";
-import "../styles/visitYears.css";
+import { visitValue, type VisitMode } from "../utils/visits";
 
 const palette = ["#fff6b6", "#fec66f", "#fa8051", "#dc3946", "#911537"];
 const undated = "#9db5c4";
 
 export function createVisitScale(
   cities: FootprintCity[],
-  mode: VisitMode = "latest"
+  mode: VisitMode = "first"
 ) {
   // 播放期间用完整历史确定色阶，避免同一个年份随播放进度变色。
-  const histories = cities.map(visitsOf);
-  const years = histories.flat().map(v => v.year);
+  const values = cities
+    .map(city => visitValue(city, mode))
+    .filter(value => value !== undefined);
   const count = mode === "count";
-  const label = { first: "首次到访", latest: "最近到访", count: "到访次数" }[
-    mode
-  ];
-  const min = count ? 1 : Math.min(...years);
-  const max = count
-    ? Math.max(...histories.map(h => h.length))
-    : Math.max(...years);
+  const label = count ? "到访次数" : "初次到访";
+  const min = count ? 1 : Math.min(...values);
+  const max = Math.max(...values);
   const single = min === max;
 
-  function fill(year?: number) {
-    if (!year) return undated;
-    return color.lerp(single ? 1 : (year - min) / (max - min), palette);
+  function fill(value?: number) {
+    if (value === undefined) return undated;
+    return color.lerp(single ? 1 : (value - min) / (max - min), palette);
   }
 
   function region(name: string, city: FootprintCity) {
@@ -58,19 +54,19 @@ export function createVisitScale(
       bar.style.background = `linear-gradient(to right, ${palette.join(",")})`;
       scale.append(
         label,
-        years.length ? String(min) : count ? "少" : "较早",
+        values.length ? String(min) : count ? "少" : "较早",
         bar,
-        years.length ? String(max) : count ? "多" : "较近"
+        values.length ? String(max) : count ? "多" : "较近"
       );
     }
     el.append(scale);
-    if (showUndated && histories.some(h => !h.length)) {
+    if (showUndated && values.length < cities.length) {
       const key = document.createElement("span");
       key.className = "visit-scale";
       const swatch = document.createElement("span");
       swatch.className = "visit-bar";
       swatch.style.background = undated;
-      key.append(swatch, "已到访 · 年份未填");
+      key.append(swatch, count ? "次数未记录" : "年份未记录");
       el.append(key);
     }
   }

@@ -1,6 +1,6 @@
 import type { FootprintCity, Visit } from "../data/footprints";
 
-export type VisitMode = "first" | "latest" | "count";
+export type VisitMode = "first" | "count";
 
 // 保留同年记录的录入顺序，不修改原始数据。
 export function visitsOf(city: FootprintCity): Visit[] {
@@ -11,16 +11,14 @@ export function visitsOf(city: FootprintCity): Visit[] {
 
 export function visitLabel(city: FootprintCity) {
   const visits = visitsOf(city);
-  if (!visits.length) return "已到访 · 年份未填";
-  if (visits.length === 1) return `1 次 · ${visits[0].year} 年`;
-  return `${visits.length} 次 · 首次 ${visits[0].year} 年 · 最近 ${visits.at(-1)!.year} 年`;
+  if (!visits.length) return "已到访 · 暂无详细记录";
+  return `初次到访 ${visits[0].year} 年 · 共 ${visits.length} 次`;
 }
 
 export function visitValue(city: FootprintCity, mode: VisitMode) {
   const visits = visitsOf(city);
   if (!visits.length) return undefined;
-  if (mode === "count") return visits.length;
-  return mode === "first" ? visits[0].year : visits.at(-1)!.year;
+  return mode === "count" ? visits.length : visits[0].year;
 }
 
 export function visitsThrough<T extends FootprintCity>(

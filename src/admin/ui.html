@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>本地内容管理 | York's Notes</title>
+    <!-- 用 link 加载样式，避免 Vite 热更新客户端在保存内容时刷新后台。 -->
+    <link rel="stylesheet" href="/src/styles/visitYears.css" />
     <style is:inline>
       :root {
         color-scheme: light;
@@ -572,7 +574,7 @@
             已踏足城市
             <span id="visited-count" class="opt"></span>
           </h2>
-          <p class="note">点击「到访历史」可添加多次到访。记录两个不同年份后，足迹页即可播放时间轴。</p>
+          <p class="note">每次旅行在「到访历史」中添加一条记录。地图会自动统计初次到访年份和到访次数，同一年可记录多次。</p>
           <div id="map-status" class="status" role="status"></div>
           <div id="admin-visited-list" class="visited-list"></div>
         </div>
@@ -671,18 +673,23 @@
           post: $("panel-post"),
           map: $("panel-map"),
         };
+        function showTab(tab) {
+          if (!Object.hasOwn(panels, tab)) return;
+          tabs.forEach(btn =>
+            btn.classList.toggle("active", btn.dataset.tab === tab)
+          );
+          Object.entries(panels).forEach(([key, panel]) => {
+            panel.classList.toggle("hidden", key !== tab);
+          });
+          if (tab === "post") loadPosts();
+          window.dispatchEvent(
+            new CustomEvent("admin-tab-change", { detail: tab })
+          );
+        }
         tabs.forEach(btn => {
           btn.addEventListener("click", () => {
-            tabs.forEach(b => b.classList.toggle("active", b === btn));
-            Object.entries(panels).forEach(([key, panel]) => {
-              panel.classList.toggle("hidden", key !== btn.dataset.tab);
-            });
-            if (btn.dataset.tab === "post") loadPosts();
-            window.dispatchEvent(
-              new CustomEvent("admin-tab-change", {
-                detail: btn.dataset.tab,
-              })
-            );
+            history.replaceState(null, "", "#" + btn.dataset.tab);
+            showTab(btn.dataset.tab);
           });
         });
 
@@ -1263,6 +1270,9 @@
         $("photo-date").value = todayIso();
         loadSeriesList();
         resetPostForm();
+        const restoreTab = () => showTab(location.hash.slice(1) || "photo");
+        window.addEventListener("hashchange", restoreTab);
+        restoreTab();
       })();
     </script>
     <script type="module" src="/src/admin/mapUi.ts"></script>
