@@ -1,0 +1,243 @@
+.score-book {
+  position: relative;
+}
+.instrument {
+  position: absolute;
+  top: -0.75rem;
+  right: 2rem;
+  width: 10.5rem;
+  pointer-events: none;
+}
+@media (max-width: 540px) {
+  .instrument {
+    display: none;
+  }
+}
+.piece-heading,
+.score-actions,
+.specs,
+.reader-heading,
+.reader-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.score-index {
+  font-size: 0.76rem;
+  letter-spacing: 0.09em;
+  padding: 0.75rem 0;
+  border-block: 1px dashed var(--border);
+}
+.piece-num,
+.score-actions a:hover,
+.score-actions .read:hover {
+  color: var(--accent);
+}
+.empty-book {
+  padding: clamp(3rem, 9vh, 7rem) 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.empty-book svg {
+  width: min(82%, 320px);
+  margin: 0 auto 1.7rem;
+  color: var(--foreground);
+}
+.piece {
+  border-bottom: 1px dashed var(--border);
+  padding: 2rem 0;
+  overflow-wrap: anywhere;
+}
+.piece-heading {
+  align-items: baseline;
+  gap: 0.8rem;
+}
+.piece-num {
+  font-size: 1.05rem;
+  font-style: italic;
+}
+.piece h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.piece-heading p,
+.piece time,
+.specs {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.piece time {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.specs {
+  margin: 1rem 0;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+.open-preview {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: color-mix(in srgb, var(--background) 86%, transparent);
+  padding: 8px;
+  border: 1px solid var(--border);
+  overflow: auto;
+}
+.open-preview:hover {
+  border-color: var(--accent);
+}
+.tab-preview {
+  display: block;
+  min-height: 108px;
+  pointer-events: none;
+}
+.preview-loading {
+  font-size: 0.8rem;
+}
+.score-note {
+  white-space: pre-wrap;
+  font-size: 0.9rem;
+  line-height: 1.85;
+  margin-top: 1rem;
+}
+.score-actions {
+  margin-top: 1rem;
+  font-size: 0.84rem;
+}
+.score-actions a {
+  margin-left: auto;
+}
+.listen,
+#reader-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.92rem;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+#score-reader {
+  margin: auto;
+  width: min(1080px, 96vw);
+  height: 92dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  overflow: hidden;
+}
+#score-reader[open] {
+  display: flex;
+  flex-direction: column;
+}
+#score-reader::backdrop {
+  background: #10151dd1;
+}
+body:has(#score-reader[open]) {
+  overflow: hidden;
+}
+.reader-heading,
+.reader-controls {
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+#reader-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reader-volume {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+#reader-volume {
+  width: clamp(4rem, 18vw, 8rem);
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+#reader-volume-value {
+  min-width: 4ch;
+  text-align: right;
+}
+#reader-close {
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0.2rem 0.5rem;
+}
+.reader-controls {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+.reader-controls button:disabled {
+  opacity: 0.45;
+}
+.reader-controls select {
+  max-width: 100%;
+  padding: 0.32rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+#reader-track {
+  margin-left: auto;
+  max-width: min(100%, 20rem);
+}
+#reader-scroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#reader-status:not(:empty) {
+  padding: 1rem;
+}
+.at-cursor-bar {
+  background: #5594ff29;
+}
+.at-cursor-beat {
+  background: #dd502b;
+}
+.at-highlight * {
+  fill: #dd502b;
+}
+[data-theme="dark"] :is(.tab-preview, #reader-sheet) {
+  filter: invert(1) hue-rotate(180deg);
+}
+@media (max-width: 640px) {
+  #score-reader {
+    width: 100vw;
+    height: 100dvh;
+    border: none;
+  }
+  .reader-controls,
+  .score-actions {
+    gap: 0.75rem;
+    font-size: 0.8rem;
+  }
+  #reader-track {
+    width: 100%;
+  }
+  .piece-heading {
+    gap: 0.45rem;
+  }
+  .piece h2 {
+    font-size: 1.15rem;
+  }
+  .piece time {
+    font-size: 0.71rem;
+  }
+  .open-preview {
+    padding: 0;
+  }
+  .specs {
+    gap: 0.75rem;
+  }
+}

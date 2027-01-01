@@ -1,0 +1,177 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import ScoreGuitar from "@/components/ScoreGuitar.astro";
+import Footer from "@/components/Footer.astro";
+import config from "@/config";
+import type { ScoreEntry } from "@/utils/scores";
+import "@/styles/scores.css";
+
+const maxVolumePercent = 500;
+
+const files = import.meta.glob<string>(
+  "../content/scores/*.{gp,gp3,gp4,gp5,gpx}",
+  {
+    eager: true,
+    import: "default",
+    query: "?url&no-inline",
+  }
+);
+const scores = Object.values(
+  import.meta.glob<ScoreEntry>("../content/scores/*.json", {
+    eager: true,
+    import: "default",
+  })
+)
+  .map(item => ({
+    ...item,
+    url: files["../content/scores/" + item.id + item.ext],
+  }))
+  .sort((a, b) => b.date.localeCompare(a.date));
+---
+
+<Layout title={`乐谱 | ${config.site.title}`}>
+  <Header />
+  <Breadcrumb />
+  <Main
+    pageTitle="乐谱"
+    pageDesc="把听见的旋律，记在六根弦上。"
+    class="score-book"
+  >
+    {
+      scores.length > 0 && (
+        <div class="instrument">
+          <ScoreGuitar />
+        </div>
+      )
+    }
+    <div class="score-index">
+      <span>GUITAR TAB　/　{String(scores.length).padStart(2, "0")} 首</span>
+    </div>
+    {
+      !scores.length && (
+        <div class="empty-book">
+          <ScoreGuitar />
+          <p>第一首谱子还在路上。</p>
+        </div>
+      )
+    }
+    {
+      scores.map((item, i) => (
+        <article
+          class="piece"
+          id={"score-" + item.id}
+          data-src={item.url}
+          data-track={item.track}
+        >
+          <div class="piece-heading">
+            <span class="piece-num">{String(i + 1).padStart(2, "0")}</span>
+            <div>
+              <h2>{item.title}</h2>
+              <p>
+                {[item.artist, item.arranger && "制谱 / " + item.arranger]
+                  .filter(Boolean)
+                  .join("　·　")}
+              </p>
+            </div>
+            <time datetime={item.date}>{item.date.replaceAll("-", ".")}</time>
+          </div>
+          <div class="specs">
+            <span>♩ = {item.tempo}</span>
+            {item.key && <span>Key {item.key}</span>}
+            {item.capo > 0 && <span>Capo {item.capo}</span>}
+            <span>{item.bars} 小节</span>
+          </div>
+          <button
+            type="button"
+            class="open-preview"
+            aria-label={"查看《" + item.title + "》完整乐谱"}
+            aria-haspopup="dialog"
+          >
+            <span class="preview-loading">正在排版…</span>
+            <span class="tab-preview" />
+          </button>
+          {item.note && <p class="score-note">{item.note}</p>}
+          <div class="score-actions">
+            <button type="button" class="listen" aria-haspopup="dialog">
+              <svg
+                width="12"
+                height="14"
+                viewBox="0 0 12 14"
+                aria-hidden="true"
+              >
+                <path d="M1 1L11 7L1 13Z" fill="currentColor" />
+              </svg>
+              试听
+            </button>
+            <button type="button" class="read" aria-haspopup="dialog">
+              查看完整乐谱 ↗
+            </button>
+            <a
+              download={item.title + item.ext}
+              href={item.url}
+              data-astro-reload
+            >
+              ↓ {item.ext.slice(1).toUpperCase()}
+            </a>
+          </div>
+        </article>
+      ))
+    }
+    {
+      scores.length > 0 && (
+        <dialog id="score-reader" aria-labelledby="reader-title">
+          <div class="reader-heading">
+            <strong id="reader-title" />
+            <label class="reader-volume">
+              音量
+              <input
+                id="reader-volume"
+                type="range"
+                min="0"
+                max={maxVolumePercent}
+                step="5"
+                value={maxVolumePercent}
+              />
+              <span aria-hidden="true" id="reader-volume-value">
+                {maxVolumePercent}%
+              </span>
+            </label>
+            <button type="button" id="reader-close" aria-label="关闭乐谱">
+              ×
+            </button>
+          </div>
+          <div class="reader-controls">
+            <button type="button" id="reader-play" disabled>
+              播放
+            </button>
+            <button type="button" id="reader-stop" disabled>
+              停止
+            </button>
+            <span id="reader-clock">0:00</span>
+            <select id="reader-speed" aria-label="播放速度">
+              {[0.5, 0.75, 1, 1.25, 1.5].map(speed => (
+                <option value={speed} selected={speed === 1}>
+                  {speed}×
+                </option>
+              ))}
+            </select>
+            <select id="reader-track" aria-label="显示音轨" />
+          </div>
+          <div id="reader-scroll">
+            <p id="reader-status" role="status" />
+            <div id="reader-sheet" />
+          </div>
+        </dialog>
+      )
+    }
+  </Main>
+  <Footer />
+</Layout>
+
+<script>
+  import { initScores } from "@/scripts/scores";
+  document.addEventListener("astro:page-load", initScores);
+</script>

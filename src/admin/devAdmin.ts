@@ -8,6 +8,8 @@ import ts from "typescript";
 import type { Plugin } from "vite";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import siteConfig from "../../astro-paper.config";
+import { listScores, removeScore, saveScore } from "./scores";
+import { scoreLimit } from "../utils/scores";
 import type { FootprintCity, Visit } from "../data/footprints";
 import { cityMatchesFeature, stripCitySuffix } from "../utils/footprintRegions";
 import {
@@ -39,9 +41,15 @@ function sendJson(res: ServerResponse, status: number, data: unknown) {
   res.end(JSON.stringify(data));
 }
 
-async function readRawBody(req: IncomingMessage): Promise<Buffer> {
+async function readRawBody(
+  req: IncomingMessage,
+  limit = Infinity
+): Promise<Buffer> {
   const chunks: Buffer[] = [];
+  let size = 0;
   for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new AdminHttpError(413, "上传内容过大");
     chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
   }
   return Buffer.concat(chunks);
@@ -49,9 +57,10 @@ async function readRawBody(req: IncomingMessage): Promise<Buffer> {
 
 async function readFormData(
   req: IncomingMessage,
-  pathname: string
+  pathname: string,
+  limit?: number
 ): Promise<FormData> {
-  const raw = await readRawBody(req);
+  const raw = await readRawBody(req, limit);
   const request = new Request(`http://localhost${pathname}`, {
     method: "POST",
     headers: {
@@ -1058,6 +1067,27 @@ async function handleRequest(
     res.statusCode = 200;
     res.setHeader("content-type", "text/html; charset=utf-8");
     return res.end(html);
+  }
+  if (pathname === "/__admin/scores" && method === "GET") {
+    return sendJson(res, 200, { scores: await listScores(root) });
+  }
+  if (pathname.startsWith("/__admin/scores/") && method === "POST") {
+    if (
+      !req.headers.origin ||
+      new URL(req.headers.origin).host !== req.headers.host
+    ) {
+      throw new AdminHttpError(403, "请从本地管理页操作");
+    }
+    if (pathname === "/__admin/scores/save") {
+      const form = await readFormData(req, pathname, scoreLimit + 65536);
+      const entry = await saveScore(root, form);
+      return sendJson(res, 200, { entry });
+    }
+    if (pathname === "/__admin/scores/remove") {
+      const payload = await readJsonBody(req);
+      await removeScore(root, String(payload.id ?? ""));
+      return sendJson(res, 200, { ok: true });
+    }
   }
   if (pathname === "/__admin/gallery/inspect" && method === "POST") {
     return handleGalleryInspect(req, pathname, res);

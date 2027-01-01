@@ -1,0 +1,60 @@
+<svg
+  viewBox="0 0 350 166"
+  fill="none"
+  stroke="currentColor"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <g transform="rotate(-18 175 83)">
+    <path
+      fill="var(--background)"
+      stroke-width="1.7"
+      d="M171 72C167 42 144 38 127 47C102 59 98 28 63 36C15 49 17 121 61 130C95 138 105 109 126 118C152 129 168 108 171 94Z"
+    ></path>
+    <path
+      d="M167 72C162 45 144 42 127 51C101 63 97 33 64 40C21 52 22 115 62 126C94 134 104 104 127 114C148 124 163 106 167 94"
+      opacity=".55"></path>
+
+    <circle cx="115" cy="83" r="21"></circle>
+    <circle cx="115" cy="83" r="18"></circle>
+    <circle cx="115" cy="83" r="15" fill="currentColor"></circle>
+
+    <path d="M69 66Q73 83 69 100H78L80 83L78 66Z" fill="var(--muted)"></path>
+    <path d="M135 72L267 76V90L135 94Z" fill="var(--muted)"></path>
+    {
+      Array.from({ length: 18 }, (_, i) => (
+        <path
+          d={`M${262 - i * 5 - i * i * 0.125} ${76 - i * 0.22}v${14 + i * 0.44}`}
+        />
+      ))
+    }
+    <path d="M267 76L280 70L315 68Q323 83 315 98L280 96L267 90Z"></path>
+    {
+      [282, 295, 308].map(x => (
+        <g>
+          <path d={`M${x} 70v-5m0 31v5`} />
+          <rect x={x - 4} y="61" width="8" height="4" rx="2" />
+          <rect x={x - 4} y="101" width="8" height="4" rx="2" />
+        </g>
+      ))
+    }
+    {
+      Array.from({ length: 6 }, (_, i) => (
+        <path
+          d={`M74 ${75.5 + i * 3}L268 ${78 + i * 2}l${14 + 13 * (i < 3 ? i : 5 - i)} ${i < 3 ? -3 : 3}`}
+          stroke="var(--accent)"
+          stroke-width=".8"
+        />
+      ))
+    }
+  </g>
+  <path
+    d="M214 118Q223 110 232 116Q237 121 225 134Q221 139 216 131Q210 121 214 118Z"
+    fill="var(--accent)"
+    stroke="var(--accent)"></path>
+  <path
+    d="M66 35l-6-10m16 6 1-15m11 16 8-10"
+    stroke="var(--accent)"
+    stroke-width="1.6"></path>
+</svg>

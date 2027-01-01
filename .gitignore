@@ -25,6 +25,7 @@ pnpm-debug.log*
 
 # pagefind
 public/pagefind
+public/_alphatab/
 
 # pnpm
 .pnpm-store

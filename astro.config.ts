@@ -5,6 +5,7 @@ import {
   svgoOptimizer,
 } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
+import { alphaTab } from "@coderline/alphatab-vite";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark";
@@ -81,7 +82,11 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss(), devAdminPlugin()],
+    plugins: [
+      tailwindcss(),
+      alphaTab({ assetOutputDir: "public/_alphatab" }),
+      devAdminPlugin(),
+    ],
   },
   fonts: [
     {

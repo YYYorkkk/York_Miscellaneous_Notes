@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>本地内容管理 | York's Notes</title>
+    <link rel="icon" href="/favicon.svg" />
     <!-- 用 link 加载样式，避免 Vite 热更新客户端在保存内容时刷新后台。 -->
     <link rel="stylesheet" href="/src/styles/visitYears.css" />
     <style is:inline>
@@ -55,6 +56,7 @@
       }
       .tabs {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         margin: 18px 0 20px;
       }
@@ -81,6 +83,7 @@
         }
       }
       .card {
+        min-width: 0;
         border: 1px solid var(--border);
         background: var(--panel);
         padding: 18px;
@@ -422,6 +425,10 @@
       .hidden {
         display: none !important;
       }
+      #score-preview { overflow: auto; margin-top: 16px; }
+      #score-list { max-height: 340px; overflow: auto; }
+      #score-drop { display: block; overflow-wrap: anywhere; }
+      #panel-scores a { color: var(--accent); font-size: 13px; }
     </style>
   </head>
   <body>
@@ -440,7 +447,48 @@
         </button>
         <button type="button" class="tab-btn" data-tab="post">写文章</button>
         <button type="button" class="tab-btn" data-tab="map">地图管理</button>
+        <button type="button" class="tab-btn" data-tab="scores">乐谱管理</button>
       </nav>
+
+      <section id="panel-scores" class="layout hidden">
+        <form class="card" id="score-form">
+          <h2>上传 Guitar Pro 乐谱</h2>
+          <label id="score-drop" class="dropzone">
+            <strong id="score-filename">拖入乐谱或点击选择文件</strong>
+            <br />GP · GPX · GP5 · GP4 · GP3　最多 20 MB
+            <input id="score-file" type="file" accept=".gp,.gpx,.gp5,.gp4,.gp3" hidden />
+          </label>
+          <label>曲名<input name="title" type="text" required maxlength="160" /></label>
+          <div class="row">
+            <label>艺术家 / 原作者<input name="artist" type="text" maxlength="120" /></label>
+            <label>制谱 / 编配<input name="arranger" type="text" maxlength="120" /></label>
+          </div>
+          <div class="row">
+            <label>制谱日期<input name="date" type="date" required /></label>
+            <label>预览音轨<select name="track" required></select></label>
+          </div>
+          <label>制谱随笔 <span class="opt">（选填）</span>
+            <textarea name="note" rows="3" style="min-height: 74px" maxlength="1000"></textarea>
+          </label>
+          <p class="note">保存后可在本地预览。部署后访客可以查看完整乐谱并下载原文件，请确认有权分享文件及其内含素材。</p>
+          <div class="actions">
+            <button type="submit" class="btn" id="score-save" disabled>保存乐谱</button>
+            <a href="/scores" target="_blank" rel="noopener">打开乐谱页 ↗</a>
+          </div>
+          <div class="status" id="score-status" role="status"></div>
+        </form>
+        <div>
+          <div class="card">
+            <h2>谱面预览</h2>
+            <p class="note" id="score-info">选择文件后，这里会显示开头几小节。</p>
+            <div id="score-preview"></div>
+          </div>
+          <div class="card" style="margin-top: 20px">
+            <h2>已保存的乐谱</h2>
+            <div id="score-list"></div>
+          </div>
+        </div>
+      </section>
 
       <section id="panel-photo" class="layout">
         <div class="card">
@@ -672,6 +720,7 @@
           photo: $("panel-photo"),
           post: $("panel-post"),
           map: $("panel-map"),
+          scores: $("panel-scores"),
         };
         function showTab(tab) {
           if (!Object.hasOwn(panels, tab)) return;
@@ -1276,5 +1325,6 @@
       })();
     </script>
     <script type="module" src="/src/admin/mapUi.ts"></script>
+    <script type="module" src="/src/admin/scoreUi.ts"></script>
   </body>
 </html>
